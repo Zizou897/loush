@@ -1,0 +1,23 @@
+{% extends "gestion/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Enregistrer un paiement{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Fil d’Ariane"><a href="{% url 'agence-paiements' %}">Paiements</a>{% icon "chevron_right" 14 %}<span aria-current="page">Nouveau paiement</span></nav>
+<div class="title-row"><div><h1>Enregistrer un paiement</h1><p>Un paiement partiel s’ajoute à ce qui a déjà été reçu pour le mois.</p></div></div>
+<form class="box box-pad receipt-page" method="post">
+  {% csrf_token %}
+  <div class="fields">
+    {% include "app/includes/_field.html" with field=form.lease wide=True %}
+    {% include "app/includes/_field.html" with field=form.month %}
+    {% include "app/includes/_field.html" with field=form.amount %}
+    {% include "app/includes/_field.html" with field=form.method %}
+    {% include "app/includes/_field.html" with field=form.paid_on %}
+  </div>
+  <div class="row-wrap">
+    <button class="btn btn-cta" type="submit">{% icon "check" %}Enregistrer</button>
+    <a class="btn btn-line" href="{% url 'agence-paiements' %}">Annuler</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% load static custom_tags %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  {% block meta %}{% endblock %}
+  <title>{% block title %}Espace agence{% endblock %} · LouhSira</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'app/assets/img/logo.svg' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'app/assets/css/louhsira.css' %}">
+  <link rel="stylesheet" href="{% static 'app/assets/css/agence.css' %}">
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <main class="access">
+    <aside class="access-brand on-dark">
+      {# Photo de démonstration : à remplacer par une photo libre de droits, en haute résolution (≥ 1600 × 1400 px) #}
+      <img class="access-photo" src="{% static 'app/assets/img/acces-agence.jpg' %}" alt="" width="1200" height="655" fetchpriority="high">
+      <a class="brand rise" href="{% url 'welcome' %}"><img src="{% static 'app/assets/img/logo-clair.svg' %}" alt=""><span>LouhSira</span></a>
+
+      <div class="access-pitch">{% block pitch %}{% endblock %}</div>
+
+      {% if partner_count %}
+        <p class="access-proof rise rise-4">{% icon "building_2" 18 %}<span><strong>{{ partner_count }}</strong> agence{{ partner_count|pluralize }} partenaire{{ partner_count|pluralize }}{% if online_count %} · <strong>{{ online_count }}</strong> bien{{ online_count|pluralize:"s" }} en ligne{% endif %}</span></p>
+      {% endif %}
+    </aside>
+
+    <section class="access-panel" id="contenu">
+      <div class="access-box rise rise-2">{% block panel %}{% endblock %}</div>
+    </section>
+  </main>
+  <script src="{% static 'app/assets/js/acces.js' %}" defer></script>
+</body>
+</html>

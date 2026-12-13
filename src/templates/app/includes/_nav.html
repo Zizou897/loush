@@ -1,0 +1,21 @@
+{% load static custom_tags %}
+<nav class="wrap nav" id="site-nav" aria-label="Navigation principale">
+  <div class="nav-left">
+    <a class="brand" href="{% url 'welcome' %}">
+      <img src="{% if dark %}{% static 'app/assets/img/logo-clair.svg' %}{% else %}{% static 'app/assets/img/logo.svg' %}{% endif %}" alt="">
+      <span>LouhSira</span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-link" href="{% url 'catalogue' %}?transaction=louer" {% if nav == 'louer' %}aria-current="page"{% endif %}>Louer</a>
+      <a class="nav-link" href="{% url 'catalogue' %}?transaction=acheter" {% if nav == 'acheter' %}aria-current="page"{% endif %}>Acheter</a>
+      <a class="nav-link" href="{% url 'catalogue' %}?transaction=terrains" {% if nav == 'terrains' %}aria-current="page"{% endif %}>Terrains</a>
+      <a class="nav-link" href="{% url 'agence' %}" {% if nav == 'agences' %}aria-current="page"{% endif %}>Agences</a>
+    </div>
+  </div>
+  <div class="nav-right nav-actions">
+    <a class="nav-link nav-link-icon" href="{% url 'favoris' %}" data-fav-link="{% url 'favoris' %}">{% icon "heart" %}Favoris <span class="badge-count" data-fav-count hidden></span></a>
+    <a class="nav-link" href="{% url 'agence-tableau' %}">Espace agence</a>
+    <a class="btn {% if dark %}btn-ghost-dark{% else %}btn-line{% endif %}" href="{% url 'owner-page' %}">{% icon "plus" %}Publier un bien</a>
+  </div>
+  <button class="nav-toggle" type="button" data-toggle="#site-nav" aria-expanded="false" aria-label="Menu">{% icon "menu" 24 %}</button>
+</nav>

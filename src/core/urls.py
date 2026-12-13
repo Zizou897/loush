@@ -15,15 +15,17 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
-from django.contrib import admin
 from django.urls import path, include
 from django.conf.urls.static import static
 from django.conf import settings
 
+# L'ancienne administration Django (/louhsira-admin/) est désactivée : toute la
+# gestion (annonces, agences, demandes, contenus) passe par le back-office, qui
+# impose la double authentification, les 7 contrôles et le journal d'audit.
 urlpatterns = [
-    path("louhsira-admin/", admin.site.urls),
     path("", include("app.urls")),
     path("post/", include("partenariat.urls")),
+    path("espace-agence/", include("gestion.urls")),
     path("tinymce/", include("tinymce.urls")),
 ]
 

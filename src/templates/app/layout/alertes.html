@@ -1,0 +1,16 @@
+{% extends "app/base/base.html" %}
+{% load custom_tags %}
+
+{% block content %}
+<section class="wrap page-body">
+  <div class="panel split">
+    <div class="col-a">
+      <span class="icon-box icon-box-cta">{% icon "bell_ring" 24 %}</span>
+      <h1 class="h-1">Soyez le premier sur les nouveaux biens</h1>
+      <p class="lead">Choisissez votre quartier et votre budget. Nous vous envoyons les nouvelles annonces sur WhatsApp, dès leur publication.</p>
+      <p class="small muted strong">Gratuit. Vous arrêtez quand vous voulez en répondant STOP.</p>
+    </div>
+    <div class="col-b" style="max-width:540px">{% include "app/includes/_alert_form.html" %}</div>
+  </div>
+</section>
+{% endblock %}

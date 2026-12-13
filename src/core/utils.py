@@ -43,3 +43,19 @@ def get_ip():
     finally:
         s.close()
     return ip
+
+
+def initials(name):
+    """« Immo Faso Conseil » -> « IF »."""
+    words = [w for w in (name or "").replace("-", " ").split() if w[0].isalnum()]
+    return "".join(w[0] for w in words[:2]).upper() or "?"
+
+
+def whatsapp_digits(phone):
+    """Numéro au format attendu par wa.me (indicatif du Burkina par défaut)."""
+    digits = "".join(c for c in str(phone or "") if c.isdigit())
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if len(digits) == 8:
+        digits = "226" + digits
+    return digits

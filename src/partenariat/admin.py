@@ -10,8 +10,8 @@ class AgencyRealEstateAdmin(admin.ModelAdmin):
     list_display = (
         "name_agency",
         "phone",
-        "site_web",
-        "address",
+        "city",
+        "portfolio",
         "name_representative",
         "created_at",
         "publish",

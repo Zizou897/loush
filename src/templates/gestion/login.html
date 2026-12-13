@@ -1,0 +1,47 @@
+{% extends "gestion/access_base.html" %}
+{% load custom_tags %}
+
+{% block title %}Connexion à l’espace agence{% endblock %}
+
+{% block pitch %}
+  <p class="access-eyebrow rise rise-2">Espace agence partenaire</p>
+  <h2 class="rise rise-2">Retrouvez toute votre agence au même endroit.</h2>
+  <p class="rise rise-3">Vos biens, vos demandes de visite et vos loyers.</p>
+{% endblock %}
+
+{% block panel %}
+  <div>
+    <h1>Connexion</h1>
+    <p class="muted">Accédez à l’espace de votre agence.</p>
+  </div>
+
+  {% for message in messages %}<div class="alert-box alert-box-ok" role="status">{% icon "circle_check" 18 %}{{ message }}</div>{% endfor %}
+  {% if form.errors %}<div class="alert-box alert-box-error" role="alert" id="erreur-connexion">{% icon "circle_alert" 18 %}<span>Identifiant ou mot de passe incorrect. Vérifiez-les et réessayez.</span></div>{% endif %}
+
+  <form class="access-form" method="post" data-access-form>
+    {% csrf_token %}
+    <div class="field">
+      <label class="field-label" for="id_username">E-mail ou identifiant</label>
+      <div class="access-input">
+        {% icon "user_round" 18 %}
+        <input id="id_username" type="text" name="username" value="{{ form.username.value|default:'' }}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required {% if not form.errors %}autofocus{% else %}aria-invalid="true" aria-describedby="erreur-connexion"{% endif %}>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label" for="id_password">Mot de passe</label>
+      <div class="access-input">
+        {% icon "lock" 18 %}
+        <input id="id_password" type="password" name="password" autocomplete="current-password" required {% if form.errors %}autofocus aria-invalid="true" aria-describedby="erreur-connexion"{% endif %}>
+        <button class="access-reveal" type="button" data-reveal aria-pressed="false" aria-label="Afficher le mot de passe">{% icon "eye" 18 %}{% icon "eye_off" 18 %}</button>
+      </div>
+      <a class="access-forgot" href="mailto:{{ site.email }}?subject={{ 'Mot de passe oublié, espace agence'|urlencode }}">Mot de passe oublié ?</a>
+    </div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-cta btn-lg btn-block" type="submit" data-busy="Connexion en cours…">Se connecter</button>
+  </form>
+
+  <aside class="access-join">
+    <span>Pas encore partenaire ?</span>
+    <a class="link-more" href="{% url 'agence' %}#inscription">Faire une demande{% icon "arrow_right" 16 %}</a>
+  </aside>
+{% endblock %}

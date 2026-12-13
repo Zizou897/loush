@@ -1,0 +1,24 @@
+{% load custom_tags %}
+<article class="receipt" aria-label="Quittance">
+  <div class="byline" style="gap:10px">
+    <span class="avatar avatar-orange" aria-hidden="true">{{ agency.initials }}</span>
+    <span><strong style="color:var(--ink);font-size:14px">{{ agency.name }}</strong><br><span class="muted" style="font-size:12px">{{ agency.district|default:agency.city }}{% if agency.phone %}, {{ agency.phone }}{% endif %}</span></span>
+  </div>
+  <div class="between">
+    <h3>{% if payment.is_settled %}Quittance de loyer{% else %}Reçu de paiement partiel{% endif %}</h3>
+    <span class="small muted strong">N° {{ payment.receipt_number }}</span>
+  </div>
+  <hr>
+  <dl>
+    <dt>Locataire</dt><dd>{{ payment.lease.tenant_name }}</dd>
+    <dt>Bien</dt><dd>{{ payment.lease.bien.titre_annonce }}, {{ payment.lease.bien.localite }}</dd>
+    <dt>Référence</dt><dd>{{ payment.lease.bien.reference }}</dd>
+    <dt>Période</dt><dd>{{ payment.period|date:"F Y" }}</dd>
+    <dt>Paiement</dt><dd>{{ payment.get_method_display|default:"—" }}</dd>
+    <dt>Reçu le</dt><dd>{{ payment.paid_on|date:"j F Y"|default:"—" }}</dd>
+    {% if not payment.is_settled %}<dt>Reste dû</dt><dd class="bad">{{ payment.remaining|fcfa }} FCFA</dd>{% endif %}
+  </dl>
+  <p class="total"><span class="strong">Montant reçu</span><strong>{{ payment.amount_paid|fcfa }} FCFA</strong></p>
+  <p class="small muted">{{ words }}</p>
+  <div class="signature">Cachet et signature de l’agence</div>
+</article>

@@ -1,0 +1,20 @@
+{% extends "gestion/base.html" %}
+
+{% block title %}Équipe{% endblock %}
+
+{% block content %}
+<div class="title-row"><div><h1>Équipe</h1><p>Les comptes de votre agence. Pour en ajouter ou en retirer un, contactez LouhSira.</p></div></div>
+<div class="box table-box">
+  <table>
+    <thead><tr><th scope="col">Membre</th><th scope="col">Rôle</th><th scope="col">Téléphone</th><th scope="col">Identifiant</th></tr></thead>
+    <tbody>
+      {% for person in members %}
+        <tr>
+          <th scope="row"><span class="byline"><span class="avatar" aria-hidden="true">{{ person.initials }}</span>{{ person.display_name }}</span></th>
+          <td>{{ person.get_role_display }}</td><td>{{ person.phone|default:"—" }}</td><td>{{ person.user.username }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,336 +1,336 @@
-from django.shortcuts import render
-from django.http import JsonResponse
-from django.db.models import Q
-from django.core.validators import validate_email
-from django.core.exceptions import ValidationError
+from django.contrib import messages
+from django.core import signing
+from django.core.paginator import Paginator
+from django.db.models import F
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
+from gestion.models import Agency
+from partenariat.forms import OwnerForm, PartnerForm, SearcherForm
 from propriete.models import Proprietes
+from reserves.forms import AlertForm, ContactForm, VisitForm
 
-# Create your views here.
-from .functions import (
-    get_banner,
-    get_about,
-    get_why_choose,
-    get_config,
-    get_do_trusth,
-    get_team,
-    get_localite,
-    get_type_propriete,
-    get_social,
-    get_section_triple,
-    get_cgu_,
-    get_all_properties,
-    get_property_location,
-    get_property_id,
-    get_all_type_propriete,
-    get_about_banner,
-    get_partenaire,
-    get_caracteristique_home,
-    get_all_properties_for_index,
-    get_vision,
-    get_nos_valeur,
-    get_localisation,
+from . import search as engine
+from .models import (
+    CGU,
+    About,
+    AboutBanner,
+    Partenaire,
+    Team,
+    Valeur,
+    Vision,
 )
 
-
-def verify_email(email):
-    try:
-        validate_email(email)
-        return False
-    except ValidationError:
-        return True
+PAGE_SIZE = 12
 
 
 def home(request):
-    get_socials = get_social({"publish": True})
-    get_banners = get_banner({"publish": True})
-    get_property_vendors = get_all_properties_for_index({"publish": True})
-    get_property_locations = get_property_location(
-        {"publish": True, "status": "à louer"}
+    tab = request.GET.get("voir", "louer")
+    if tab not in dict(engine.TRANSACTIONS):
+        tab = "louer"
+    listings = engine.public_listings()
+    featured = (
+        engine.by_transaction(listings, "louer")
+        .filter(verified_at__isnull=False)
+        .exclude(pictures=None)
+        .order_by("-verified_at", "-pk")
+        .first()
     )
-    get_abouts = get_about({"publish": True})
-    get_why_chooses = get_why_choose({"publish": True})
-    get_configs = get_config({"publish": True})
-    get_do_trusths = get_do_trusth({"publish": True})
-    get_localites = get_localite({"publish": True})
-    get_type_proprietes = get_type_propriete({"publish": True})
-    get_partenaires = get_partenaire({"publish": True})
-
-    template_name = "app/layout/index.html"
     context = {
-        "page": "LOUSHIRA | Accueil",
-        "get_socials": get_socials,
-        "get_banners": get_banners,
-        "get_abouts": get_abouts,
-        "get_why_chooses": get_why_chooses,
-        "get_configs": get_configs,
-        "get_do_trusths": get_do_trusths,
-        "get_localites": get_localites,
-        "get_type_proprietes": get_type_proprietes,
-        "get_property_vendors": get_property_vendors,
-        "get_property_locations": get_property_locations,
-        "get_partenaires": get_partenaires,
-        "get_caracteristique_homes": get_caracteristique_home,
+        "page": "LouhSira · Le bon logement à Ouagadougou",
+        "nav": "louer",
+        "tab": tab,
+        "tabs": engine.TRANSACTIONS,
+        "featured": featured,
+        "listings": engine.by_transaction(listings, tab).order_by("-created_at", "-pk")[:8],
+        "total": listings.count(),
+        "verified_total": listings.filter(verified_at__isnull=False).count(),
+        "quartiers": engine.popular_localities(),
+        "localites": engine.localities(),
+        "types": engine.property_types(),
+        "partenaires": Partenaire.objects.filter(publish=True),
+        "alert_form": AlertForm(),
     }
-    return render(request, template_name, context)
+    return render(request, "app/layout/index.html", context)
 
 
 def search_page(request):
-    get_socials = get_social({"publish": True})
-    get_configs = get_config({"publish": True})
-
-    template_name = "app/layout/home_search.html"
-    context = {
-        "page": "LOUSHIRA | Chercher-une-maison",
-        "get_socials": get_socials,
-        "get_configs": get_configs,
-    }
-    return render(request, template_name, context)
+    return redirect("catalogue")
 
 
-def home_searcher(request):
-    get_socials = get_social({"publish": True})
-    get_configs = get_config({"publish": True})
-    get_localites = get_localite({"publish": True})
-    get_type_proprietes = get_type_propriete({"publish": True})
-
-    template_name = "app/layout/home_searcher.html"
-    context = {
-        "page": "LOUSHIRA | chercheur",
-        "get_socials": get_socials,
-        "get_configs": get_configs,
-        "get_localites": get_localites,
-        "get_type_proprietes": get_type_proprietes,
-        "get_caracteristique_homes": get_caracteristique_home,
-    }
-    return render(request, template_name, context)
-
-
-def owner_page(request):
-    get_socials = get_social({"publish": True})
-    get_configs = get_config({"publish": True})
-    get_type_proprietes = get_type_propriete({"publish": True})
-    get_localites = get_localite({"publish": True})
-    get_caracteristique_homes = get_caracteristique_home({"publish": True})
-
-    template_name = "app/layout/owner.html"
-    context = {
-        "page": "LOUSHIRA | Proprietaire",
-        "get_socials": get_socials,
-        "get_configs": get_configs,
-        "get_localites": get_localites,
-        "get_type_proprietes": get_type_proprietes,
-        "get_caracteristique_homes": get_caracteristique_homes,
-    }
-    return render(request, template_name, context)
-
-
-def home_detail(request, id):
-    get_socials = get_social({"publish": True})
-    get_configs = get_config({"publish": True})
-    get_property_ids = get_property_id(id)
-    template_name = "app/layout/home_detail.html"
-    context = {
-        "page": "LOUSHIRA | Home-detail",
-        "get_socials": get_socials,
-        "get_configs": get_configs,
-        "get_property_ids": get_property_ids,
-    }
-    return render(request, template_name, context)
+def _headline(filters, count, locality, types):
+    if len(types) == 1:
+        noun = types[0].libele.lower()
+    else:
+        noun = "terrain" if filters["transaction"] == "terrains" else "bien"
+    first, space, rest = noun.partition(" ")
+    if count > 1 and not first.endswith(("s", "x")):
+        noun = f"{first}s{space}{rest}"
+    action = {"louer": " à louer", "acheter": " à vendre"}.get(filters["transaction"], "")
+    place = f" à {locality.name}" if locality else " au Burkina Faso"
+    return f"{count} {noun}{action}{place}"
 
 
 def catalogue(request):
-    import sweetify
+    filters = engine.read_filters(request.GET)
+    results = engine.search(filters)
+    page = Paginator(results, PAGE_SIZE).get_page(request.GET.get("page"))
 
-    def format_price_xof(price_str):
-        """
-        Nettoie l'entrée utilisateur (virgules, points) et renvoie une chaîne formatée style '250.000'
-        """
-        if not price_str:
-            return ""
+    localites = engine.localities()
+    types = engine.property_types()
+    equipments = engine.equipment_choices(14)
+    locality = next((l for l in localites if l.pk == filters["localite"]), None)
+    chosen_types = [t for t in types if t.pk in filters["types"]]
+    agency = Agency.objects.filter(pk=filters["agence"]).first() if filters["agence"] else None
 
-        # Supprimer tous les séparateurs actuels
-        cleaned = price_str.replace(".", "").replace(",", "")
+    # Filtres retirables un par un
+    chips = []
+    for equipment in equipments:
+        if equipment.pk in filters["equipements"]:
+            params = request.GET.copy()
+            params.setlist("equip", [v for v in params.getlist("equip") if v != str(equipment.pk)])
+            params.pop("page", None)
+            chips.append((equipment.libele, "?" + params.urlencode()))
+    for key, label in (
+        ("chambres", f"{filters['chambres']} chambres et plus"),
+        ("agence", agency.name if agency else ""),
+    ):
+        if filters[key] and label:
+            params = request.GET.copy()
+            params.pop(key, None)
+            params.pop("page", None)
+            chips.append((label, "?" + params.urlencode()))
 
-        try:
-            # Convertir en entier
-            number = int(cleaned)
-            # Formater avec des points pour les milliers (style européen)
-            return "{:,}".format(number).replace(",", ".")
-        except ValueError:
-            return price_str  # On renvoie brut si ce n'est pas un nombre
+    pins = []
+    for listing in results[:200]:
+        point = listing.coordinates
+        if point:
+            pins.append(
+                {
+                    # position arrondie : l'adresse exacte reste privée
+                    "lat": round(point[0], 3),
+                    "lng": round(point[1], 3),
+                    "label": listing.price_short,
+                    "title": listing.titre_annonce,
+                    "url": listing.get_absolute_url(),
+                }
+            )
 
-    def parse_price_int(price_str):
-        if not price_str:
-            return None
-        cleaned = price_str.replace(".", "").replace(",", "")
-        try:
-            return int(cleaned)
-        except ValueError:
-            return None
+    context = {
+        "page": "LouhSira · Résultats de recherche",
+        "nav": filters["transaction"],
+        "filters": filters,
+        "results": page,
+        "count": page.paginator.count,
+        "headline": _headline(filters, page.paginator.count, locality, chosen_types),
+        "locality": locality,
+        "chosen_types": chosen_types,
+        "chips": chips,
+        "filter_count": len(filters["equipements"]) + (1 if filters["chambres"] else 0),
+        "localites": localites,
+        "types": types,
+        "equipments": equipments,
+        "tabs": engine.TRANSACTIONS,
+        "sorts": engine.SORTS,
+        "pins": pins,
+    }
+    return render(request, "app/layout/catalogue.html", context)
 
-    get_all__properties = get_all_properties(
-        {
-            "publish": True,
-        }
+
+def _visible_listing(request, pk):
+    """Annonce en ligne, ou aperçu réservé à son agence et à l'équipe LouhSira."""
+    listing = get_object_or_404(
+        Proprietes.objects.select_related(
+            "localite", "type_propriete", "agency"
+        ).prefetch_related("pictures", "caracteristique_speciale"),
+        pk=pk,
     )
+    if listing.publish and (listing.agency is None or listing.agency.publish):
+        return listing, False
+    # Lien d'aperçu signé, émis par le back-office (valable 1 h)
+    token = request.GET.get("apercu", "")
+    if token:
+        try:
+            if signing.loads(token, salt="apercu-annonce", max_age=3600) == listing.pk:
+                return listing, True
+        except signing.BadSignature:
+            pass
+    user = request.user
+    member = getattr(user, "agency_member", None) if user.is_authenticated else None
+    if user.is_staff or (member and member.agency_id == listing.agency_id):
+        return listing, True
+    raise Http404("Cette annonce n’est pas en ligne.")
 
-    if request.GET:
-        print("##################ok######################")
-        type_propriete = request.GET.get("type_propriete")
-        status = request.GET.get("status")
-        localite = request.GET.get("localite")
-        # prix_propriete = request.GET.get('prix_propriete')
 
-        prix_min = parse_price_int(request.GET.get("budget_min"))
-        prix_max = parse_price_int(request.GET.get("budget_max"))
+def home_detail(request, id):
+    listing, preview = _visible_listing(request, id)
+    available = not preview and listing.disponibilite not in ("loue", "vendu")
+    form = VisitForm()
 
-        print("intercepting...")
-        print(f"type_propriete {type_propriete}")
-        print(f"status {status}")
-        print(f"prix_min {prix_min}")
-        print(f"prix_max {prix_max}")
-        print(f"localite {localite}")
+    if request.method == "POST" and available:
+        form = VisitForm(request.POST)
+        if form.is_valid():
+            visit = form.save(commit=False)
+            visit.propriete_reserve = listing
+            visit.save()
+            messages.success(
+                request,
+                "Demande envoyée. L’agence vous rappelle pour confirmer la visite.",
+            )
+            return redirect(listing.get_absolute_url() + "#contacter")
+    elif request.method == "GET" and not preview:
+        Proprietes.objects.filter(pk=listing.pk).update(vues=F("vues") + 1)
 
-        filters = Q(publish=True)  # on affiche seulement les propriétés publiées
+    similar = (
+        engine.public_listings()
+        .filter(status=listing.status)
+        .exclude(pk=listing.pk)
+        .order_by("-created_at")
+    )
+    nearby = list(similar.filter(localite=listing.localite)[:4])
+    if len(nearby) < 4:
+        nearby += list(similar.exclude(localite=listing.localite)[: 4 - len(nearby)])
 
-        if localite and localite != "Zone":
-            filters &= Q(localite=int(localite))
-
-        if type_propriete and type_propriete != "Type de propriété":
-            filters &= Q(type_propriete=int(type_propriete))
-
-        if status and status != "Status (A louer / A vendre)":
-            filters &= Q(status=status)
-
-        if prix_min is not None and prix_max is not None:
-            if prix_min <= prix_max:
-                filters &= Q(prix_propriete__gte=prix_min) & Q(
-                    prix_propriete__lte=prix_max
-                )
-            else:
-                sweetify.warning(
-                    request,
-                    "",
-                    text="Le budget minimum doit être inférieur au budget maximum.",
-                    persistent="OK",
-                )
-        elif prix_min is not None:
-            filters &= Q(prix_propriete__gte=prix_min)
-        elif prix_max is not None:
-            filters &= Q(prix_propriete__lte=prix_max)
-
-        get_all__properties = Proprietes.objects.filter(filters)
-
-        # if prix_propriete and prix_propriete != "Prix":
-        #     filters &= Q(prix_propriete=prix_propriete)
-
-        # Filtrage par plage de prix
-        # if prix_min is not None and prix_max is not None:
-        #     if prix_min < prix_max:
-
-        #         prix_min = format_price_xof(prix_min)
-        #         prix_max = format_price_xof(prix_max)
-
-        #         if prix_min > prix_max:
-        #             # messages.warning(request, "")
-        #             sweetify.warning(request, '', text='Le budget minimum doit être inférieur au budget maximum.', persistent='OK')
-        #         else:
-        #             filters &= Q(prix_propriete__gte=prix_min) & Q(prix_propriete__lte=prix_max)
-        #             print("cool")
-
-        #         # messages.warning(request, "Les valeurs de budget doivent être des nombres valides.")
-        # sweetify.warning(request, '', text='Les valeurs de budget doivent être des nombres valides.', persistent='OK')
-
-    get_socials = get_social({"publish": True})
-    get_configs = get_config({"publish": True})
-    get_localites = get_localite({"publish": True})
-    get_type_proprietes = get_all_type_propriete({"publish": True})
-
-    template_name = "app/layout/catalogue.html"
+    point = listing.coordinates
+    agency = listing.agency
     context = {
-        "page": "LOUSHIRA | Catalogue",
-        "budget_min": request.GET.get("budget_min", ""),
-        "budget_max": request.GET.get("budget_max", ""),
-        "get_socials": get_socials,
-        "get_configs": get_configs,
-        "get_all__properties": get_all__properties,
-        "get_localites": get_localites,
-        "get_type_proprietes": get_type_proprietes,
+        "page": f"{listing.titre_annonce} · LouhSira",
+        "nav": "terrains" if listing.is_land else ("louer" if listing.is_rental else "acheter"),
+        "listing": listing,
+        "photos": listing.photos,
+        "equipments": listing.caracteristique_speciale.all(),
+        "agency": agency,
+        "agency_count": engine.public_listings().filter(agency=agency).count() if agency else 0,
+        "form": form,
+        "preview": preview,
+        "available": available,
+        "similar": nearby,
+        "point": [round(point[0], 3), round(point[1], 3)] if point else None,
+        "share_url": request.build_absolute_uri(listing.get_absolute_url()),
     }
-    return render(request, template_name, context)
+    return render(request, "app/layout/home_detail.html", context)
 
 
-def about(request):
-    liste = [1, 3, 5]
-    get_socials = get_social({"publish": True})
-    get_configs = get_config({"publish": True})
-    get_about_banners = get_about_banner({"publish": True})
-    get_teams = get_team({"publish": True})
-    get_section_triples = get_section_triple({"publish": True})
-    get_visions = get_vision({"publish": True})
-    get_nos_valeurs = get_nos_valeur({"publish": True})
-    template_name = "app/layout/about.html"
+def favorites(request):
+    wanted = engine.ids(request.GET.get("ids", "").split(","))[:60]
     context = {
-        "listes": liste,
-        "page": "LOUSHIRA | A PROPOS",
-        "get_socials": get_socials,
-        "get_configs": get_configs,
-        "get_about_banners": get_about_banners,
-        "get_teams": get_teams,
-        "get_section_triples": get_section_triples,
-        "get_visions": get_visions,
-        "get_nos_valeurs": get_nos_valeurs,
+        "page": "Mes favoris · LouhSira",
+        "nav": "favoris",
+        "listings": engine.public_listings().filter(pk__in=wanted),
+        "has_ids": "ids" in request.GET,
     }
-    return render(request, template_name, context)
+    return render(request, "app/layout/favoris.html", context)
+
+
+def _handle(request, form_class, success, target):
+    """Formulaire public classique : valider, enregistrer, confirmer."""
+    if request.method == "POST":
+        form = form_class(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, success)
+            return form, redirect(target)
+        return form, None
+    return form_class(), None
+
+
+def alerts(request):
+    form, response = _handle(
+        request,
+        AlertForm,
+        "Alerte enregistrée. Les nouvelles annonces vous seront envoyées sur WhatsApp.",
+        "alertes",
+    )
+    if response:
+        return response
+    context = {"page": "Alertes WhatsApp · LouhSira", "nav": "alertes", "form": form}
+    return render(request, "app/layout/alertes.html", context)
 
 
 def agence(request):
-    get_socials = get_social({"publish": True})
-    get_configs = get_config({"publish": True})
+    form, response = _handle(
+        request,
+        PartnerForm,
+        "Demande reçue. Un conseiller vous rappelle ; votre accès est ouvert après vérification.",
+        reverse("agence") + "#inscription",
+    )
+    if response:
+        return response
+    context = {"page": "Devenir agence partenaire · LouhSira", "nav": "agences", "form": form}
+    return render(request, "app/layout/agence.html", context)
 
-    template_name = "app/layout/agence.html"
-    context = {
-        "page": "LOUSHIRA | AGENCE",
-        "get_socials": get_socials,
-        "get_configs": get_configs,
-    }
-    return render(request, template_name, context)
+
+def owner_page(request):
+    form, response = _handle(
+        request,
+        OwnerForm,
+        "Merci. Notre équipe vous contacte pour visiter votre bien.",
+        "owner-page",
+    )
+    if response:
+        return response
+    context = {"page": "Confier mon bien · LouhSira", "form": form}
+    return render(request, "app/layout/owner.html", context)
 
 
-def condition_generale(request):
-    get_socials = get_social({"publish": True})
-    get_configs = get_config({"publish": True})
-    get_cgu_s = get_cgu_({"publish": True})
-
-    template_name = "app/layout/condition.html"
-    context = {
-        "page": "LOUSHIRA | CONDITIONS GENERALE",
-        "get_socials": get_socials,
-        "get_configs": get_configs,
-        "get_cgu_s": get_cgu_s,
-    }
-    return render(request, template_name, context)
+def home_searcher(request):
+    form, response = _handle(
+        request,
+        SearcherForm,
+        "Recherche enregistrée. Nous vous proposons des biens dès que possible.",
+        "home-searcher",
+    )
+    if response:
+        return response
+    context = {"page": "Confier ma recherche · LouhSira", "form": form}
+    return render(request, "app/layout/home_searcher.html", context)
 
 
 def contact(request):
-    get_socials = get_social({"publish": True})
-    get_configs = get_config({"publish": True})
+    form, response = _handle(
+        request,
+        ContactForm,
+        "Message envoyé. Nous vous répondons dans les heures qui suivent.",
+        "contact",
+    )
+    if response:
+        return response
+    if request.method == "GET" and request.GET.get("sujet"):
+        form = ContactForm(initial={"subject": request.GET["sujet"][:200]})
+    context = {"page": "Contact · LouhSira", "form": form}
+    return render(request, "app/layout/contact.html", context)
 
-    template_name = "app/layout/contact.html"
+
+def about(request):
     context = {
-        "page": "LOUSHIRA | Contact",
-        "get_socials": get_socials,
-        "get_configs": get_configs,
+        "page": "À propos · LouhSira",
+        "banner": AboutBanner.objects.filter(publish=True).first(),
+        "about": About.objects.filter(publish=True).first(),
+        "vision": Vision.objects.filter(publish=True).first(),
+        "valeurs": Valeur.objects.filter(publish=True),
+        "team": Team.objects.filter(publish=True),
     }
-    return render(request, template_name, context)
+    return render(request, "app/layout/about.html", context)
+
+
+def condition_generale(request):
+    context = {
+        "page": "Conditions d’utilisation · LouhSira",
+        "sections": CGU.objects.filter(publish=True),
+    }
+    return render(request, "app/layout/condition.html", context)
 
 
 def data_caract(request):
-    data = list(get_caracteristique_home().values_list("libele", flat=True))
+    from propriete.models import CaracteristiqueMaison
+
+    data = list(CaracteristiqueMaison.objects.values_list("libele", flat=True))
     return JsonResponse({"features": data})
 
 
 def data_local(request):
-    data = list(get_localisation().values_list("name", flat=True))
+    from propriete.models import Localite
+
+    data = list(Localite.objects.values_list("name", flat=True))
     return JsonResponse({"features": data})

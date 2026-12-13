@@ -26,7 +26,7 @@ TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = config("SECRET_KEY")
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = config("DEBUG", default=False, cast=bool)
+DEBUG = config("DEBUG", default=True, cast=bool)
 
 
 ALLOWED_HOSTS = ["*"]
@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "partenariat",
     "propriete",
     "reserves",
+    "gestion",
     # App installed
     "tinymce",
     "sweetify",
@@ -78,6 +79,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "app.context_processors.site",
             ],
         },
     },
@@ -95,7 +97,7 @@ if not PRODUCTION:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "new1.sqlite3",
+            "NAME": BASE_DIR / config("SQLITE_NAME", default="new1.sqlite3"),
         }
     }
 else:
@@ -160,7 +162,11 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 
 STATIC_ROOT = BASE_DIR / "static_cdn"
 
-MEDIA_ROOT = BASE_DIR / "media_cdn"
+MEDIA_ROOT = BASE_DIR / config("MEDIA_DIR", default="media_cdn")
+# Documents privés (mandats des propriétaires) : jamais servis directement.
+PRIVATE_MEDIA_ROOT = BASE_DIR / config("PRIVATE_MEDIA_DIR", default="private_media")
+
+LOGIN_URL = "agence-connexion"
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 

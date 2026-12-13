@@ -1,0 +1,113 @@
+{% extends "gestion/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Biens{% endblock %}
+
+{% block content %}
+<div class="title-row">
+  <div><h1>Biens</h1><p>{{ total }} bien{{ total|pluralize }} en gestion, dont {{ online }} en ligne sur LouhSira</p></div>
+  <a class="btn btn-cta" href="{% url 'agence-bien-nouveau' %}">{% icon "plus" %}Ajouter un bien</a>
+</div>
+
+<nav class="tabs" aria-label="Statut des biens">
+  {% for value, label, count in tabs %}
+    <a href="{% qs etat=value page=None %}" {% if state == value %}aria-current="true"{% endif %}>{{ label }}<b>{{ count }}</b></a>
+  {% endfor %}
+</nav>
+
+<div class="toolbar">
+  <form class="toolbar" method="get">
+    {% if state %}<input type="hidden" name="etat" value="{{ state }}">{% endif %}
+    <label class="search search-line">{% icon "search" 16 %}<input type="search" name="q" value="{{ query }}" placeholder="Titre, référence, quartier…" aria-label="Filtrer les biens"></label>
+    <select class="select-sm" name="marche" aria-label="Marketplace" data-autosubmit>
+      <option value="">Marketplace : tout</option>
+      <option value="en-ligne" {% if market == "en-ligne" %}selected{% endif %}>En ligne</option>
+      <option value="validation" {% if market == "validation" %}selected{% endif %}>En validation</option>
+      <option value="corrections" {% if market == "corrections" %}selected{% endif %}>À corriger</option>
+      <option value="brouillon" {% if market == "brouillon" %}selected{% endif %}>Non publiés</option>
+      <option value="refusee" {% if market == "refusee" %}selected{% endif %}>Refusés</option>
+    </select>
+    <button class="btn btn-line btn-sm" type="submit">Filtrer</button>
+  </form>
+  <span class="spacer"></span>
+  <button class="btn btn-navy btn-sm" type="submit" form="envoi">{% icon "globe" 16 %}Publier la sélection</button>
+</div>
+
+<form method="post" action="{% url 'agence-biens-envoyer' %}" id="envoi">{% csrf_token %}</form>
+
+<div class="box table-box">
+  <table style="min-width:960px">
+    <caption class="sr-only">Biens de l’agence</caption>
+    <thead>
+      <tr>
+        <th scope="col" style="width:52px"><span class="sr-only">Sélection</span></th>
+        <th scope="col">Bien</th><th scope="col">Prix (FCFA)</th><th scope="col">Disponibilité</th>
+        <th scope="col">Marketplace LouhSira</th><th scope="col">Agent</th><th scope="col"><span class="sr-only">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for listing, market_state in rows %}
+        <tr>
+          <td>{% if not listing.publish %}<input type="checkbox" name="bien" value="{{ listing.pk }}" form="envoi" aria-label="Sélectionner {{ listing.titre_annonce }}">{% endif %}</td>
+          <td>
+            <div class="cell-main">
+              {% with cover=listing.cover %}
+                {% if cover %}<img class="thumb" src="{{ cover.picture.url }}" alt="">{% else %}<span class="thumb" aria-hidden="true">{% icon "image" %}</span>{% endif %}
+              {% endwith %}
+              <div><a href="{% url 'agence-bien-modifier' listing.pk %}">{{ listing.titre_annonce }}</a><small>{{ listing.reference }}, {{ listing.localite }}</small></div>
+            </div>
+          </td>
+          <td><strong>{{ listing.prix_propriete|fcfa }}</strong><small>{% if listing.is_rental %}Location, par mois{% else %}Vente{% endif %}</small></td>
+          <td>
+            <form method="post" action="{% url 'agence-bien-etat' listing.pk %}">
+              {% csrf_token %}
+              <select class="select-sm" name="action" aria-label="Disponibilité de {{ listing.titre_annonce }}" data-autosubmit>
+                <option value="disponible" {% if listing.disponibilite == "disponible" %}selected{% endif %}>Disponible</option>
+                <option value="offre" {% if listing.disponibilite == "offre" %}selected{% endif %}>Offre en cours</option>
+                <option value="loue" {% if listing.disponibilite == "loue" %}selected{% endif %}>Loué</option>
+                <option value="vendu" {% if listing.disponibilite == "vendu" %}selected{% endif %}>Vendu</option>
+              </select>
+              <noscript><button class="btn btn-line btn-sm" type="submit">OK</button></noscript>
+            </form>
+          </td>
+          <td>
+            {% if market_state.0 %}
+              <span class="pill pill-dot {{ market_state.1 }}">{{ market_state.0 }}</span><small>{{ market_state.2 }}</small>
+            {% else %}
+              <button class="btn btn-line btn-sm" type="submit" form="envoi" name="bien" value="{{ listing.pk }}">{% icon "globe" 14 %}Publier sur LouhSira</button>
+            {% endif %}
+          </td>
+          <td>
+            {% if listing.agent %}<span class="byline" style="white-space:nowrap"><span class="avatar avatar-sm" aria-hidden="true">{{ listing.agent.initials }}</span>{{ listing.agent.display_name }}</span>{% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td class="right">
+            <span class="actions">
+              <a class="icon-btn" href="{% url 'agence-bien-modifier' listing.pk %}" aria-label="Modifier {{ listing.titre_annonce }}">{% icon "settings" 16 %}</a>
+              <a class="icon-btn" href="{{ listing.get_absolute_url }}" aria-label="Voir la fiche de {{ listing.titre_annonce }}">{% icon "external_link" 16 %}</a>
+              {% if listing.publish %}
+                <form method="post" action="{% url 'agence-bien-etat' listing.pk %}">
+                  {% csrf_token %}
+                  <button class="icon-btn" type="submit" name="action" value="retirer" aria-label="Retirer {{ listing.titre_annonce }} de la marketplace" title="Retirer de la marketplace">{% icon "x" 16 %}</button>
+                </form>
+              {% endif %}
+            </span>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-cell">Aucun bien ne correspond. <a href="{% url 'agence-bien-nouveau' %}">Ajouter un bien</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="between">
+  <span class="small muted strong">{% if page.paginator.count %}Affichage de {{ page.start_index }} à {{ page.end_index }} sur {{ page.paginator.count }} bien{{ page.paginator.count|pluralize }}{% endif %}</span>
+  {% if page.has_other_pages %}
+    <nav class="row-wrap" aria-label="Pagination">
+      {% if page.has_previous %}<a class="btn btn-line btn-sm" href="{% qs page=page.previous_page_number %}">Précédent</a>{% endif %}
+      <span class="small strong">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="btn btn-line btn-sm" href="{% qs page=page.next_page_number %}">Suivant</a>{% endif %}
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}

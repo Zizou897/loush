@@ -1,0 +1,22 @@
+{% load custom_tags %}
+<article class="card">
+  <div class="media">
+    {% with cover=item.cover %}
+      {% if cover %}<img src="{{ cover.picture.url }}" alt="{{ item.titre_annonce }}" loading="lazy">
+      {% else %}<span class="media-empty">{% icon "image" 24 %}Photo à venir</span>{% endif %}
+    {% endwith %}
+    <div class="media-top">
+      {% if item.verified_at %}<span class="pill pill-white">{% icon "shield_check" 14 %}Vérifié</span>{% endif %}
+      <button type="button" class="fav" data-fav="{{ item.pk }}" aria-pressed="false" aria-label="Ajouter aux favoris">{% icon "heart" 17 %}</button>
+    </div>
+  </div>
+  <div class="card-body">
+    <p class="price"><b>{{ item.prix_propriete|fcfa }}</b><small>FCFA{% if item.is_rental %} / mois{% endif %}</small></p>
+    <h3 class="card-title"><a href="{{ item.get_absolute_url }}">{{ item.titre_annonce }}</a></h3>
+    <p class="place">{% icon "map_pin" 14 %}{{ item.localite }}</p>
+    <ul class="facts">{% for name, text in item.facts %}<li>{% icon name 15 %}{{ text }}</li>{% endfor %}</ul>
+    {% if item.agency %}
+      <div class="byline"><span class="avatar avatar-sm" aria-hidden="true">{{ item.agency.initials }}</span>{{ item.agency.name }}</div>
+    {% endif %}
+  </div>
+</article>

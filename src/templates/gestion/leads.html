@@ -1,0 +1,50 @@
+{% extends "gestion/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Demandes{% endblock %}
+
+{% block content %}
+<div class="title-row"><div><h1>Demandes</h1><p>Demandes de visite reçues depuis la marketplace, avec leur heure d’arrivée.</p></div></div>
+<nav class="segmented" aria-label="Filtrer les demandes" style="background:#fff;border:1px solid var(--line);align-self:flex-start">
+  <a href="{% qs statut=None page=None %}" {% if not status %}aria-current="true"{% endif %}>Toutes</a>
+  {% for value, label in statuses %}<a href="{% qs statut=value page=None %}" {% if status == value %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+<div class="box table-box">
+  <table style="min-width:900px">
+    <thead><tr><th scope="col">Demandeur</th><th scope="col">Bien</th><th scope="col">Visite souhaitée</th><th scope="col">Reçue le</th><th scope="col">Statut</th><th scope="col">Suivi</th></tr></thead>
+    <tbody>
+      {% for lead, style in rows %}
+        <tr>
+          <th scope="row">{{ lead.name_of_reserver }}<small>{% if lead.phone %}<a href="tel:+{{ lead.phone|wa }}">{{ lead.phone }}</a> · <a href="https://wa.me/{{ lead.phone|wa }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}</small></th>
+          <td><a href="{{ lead.propriete_reserve.get_absolute_url }}">{{ lead.propriete_reserve.titre_annonce }}</a><small>{{ lead.propriete_reserve.reference }}, {{ lead.propriete_reserve.localite }}</small></td>
+          <td>{{ lead.visit_date|default:"—" }}<small>{{ lead.visit_slot }}</small></td>
+          <td>{{ lead.created_at|date:"j M" }}<small>{{ lead.created_at|date:"H:i" }}</small></td>
+          <td><span class="pill pill-dot {{ style }}">{{ lead.get_lead_status_display }}</span></td>
+          <td>
+            <form class="toolbar" method="post" action="{% url 'agence-demande-maj' lead.pk %}" style="flex-wrap:nowrap">
+              {% csrf_token %}
+              <select class="select-sm" name="lead_status" aria-label="Statut">
+                {% for value, label in statuses %}<option value="{{ value }}" {% if lead.lead_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+              <select class="select-sm" name="agent" aria-label="Agent">
+                <option value="">Sans agent</option>
+                {% for agent in members %}<option value="{{ agent.pk }}" {% if lead.assigned_to_id == agent.pk %}selected{% endif %}>{{ agent.display_name }}</option>{% endfor %}
+              </select>
+              <button class="btn btn-line btn-sm" type="submit">OK</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty-cell">Aucune demande.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page.has_other_pages %}
+  <nav class="pager" aria-label="Pagination">
+    {% if page.has_previous %}<a class="btn btn-line btn-sm" href="{% qs page=page.previous_page_number %}">Précédent</a>{% endif %}
+    <span class="small strong">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn btn-line btn-sm" href="{% qs page=page.next_page_number %}">Suivant</a>{% endif %}
+  </nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "gestion/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Locataires{% endblock %}
+
+{% block content %}
+<div class="title-row"><div><h1>Locataires</h1><p>Les baux en cours et passés.</p></div></div>
+<div class="cols cols-top">
+  <div class="box table-box wide">
+    <table style="min-width:600px">
+      <thead><tr><th scope="col">Locataire</th><th scope="col">Bien</th><th scope="col" class="right">Loyer (FCFA)</th><th scope="col">Bail</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+        {% for lease in leases %}
+          <tr>
+            <th scope="row">{{ lease.tenant_name }}<small>{{ lease.tenant_phone|default:"Pas de numéro" }}</small></th>
+            <td>{{ lease.bien.titre_annonce }}<small>{{ lease.bien.reference }}, {{ lease.bien.localite }}</small></td>
+            <td class="right"><strong>{{ lease.monthly_rent|fcfa }}</strong><small>échéance le {{ lease.due_day }}</small></td>
+            <td>{% if lease.end_date %}<span class="pill pill-soft">Terminé</span><small>{{ lease.end_date|date:"j M Y" }}</small>{% else %}<span class="pill pill-green">En cours</span><small>depuis le {{ lease.start_date|date:"j M Y" }}</small>{% endif %}</td>
+            <td class="right">
+              {% if not lease.end_date %}
+                <form method="post" action="{% url 'agence-bail-fin' lease.pk %}" data-confirm="Clôturer le bail de {{ lease.tenant_name }} ?">
+                  {% csrf_token %}<button class="btn btn-line btn-sm" type="submit">Clôturer</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="empty-cell">Aucun bail pour le moment.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <form class="box box-pad narrow-col" method="post">
+    {% csrf_token %}
+    <h2>Nouveau bail</h2>
+    {% if not form.fields.bien.queryset %}<p class="small muted">Aucun bien en location n’est disponible.</p>{% endif %}
+    {% include "app/includes/_field.html" with field=form.bien %}
+    {% include "app/includes/_field.html" with field=form.tenant_name %}
+    {% include "app/includes/_field.html" with field=form.tenant_phone %}
+    {% include "app/includes/_field.html" with field=form.monthly_rent %}
+    {% include "app/includes/_field.html" with field=form.due_day %}
+    {% include "app/includes/_field.html" with field=form.start_date %}
+    <button class="btn btn-cta" type="submit">{% icon "plus" %}Créer le bail</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    });
+  });
+</script>
+{% endblock %}

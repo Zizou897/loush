@@ -1,0 +1,12 @@
+{% load custom_tags %}
+{% if messages %}
+  <div class="flashes">
+    {% for message in messages %}
+      <div class="flash {% if message.tags == 'error' %}flash-error{% endif %}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">
+        <span class="dot">{% if message.tags == 'error' %}{% icon "x" 16 %}{% else %}{% icon "check" 16 %}{% endif %}</span>
+        <span>{{ message }}</span>
+        <button type="button" aria-label="Fermer">{% icon "x" 16 %}</button>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

@@ -1,272 +1,212 @@
 {% extends "app/base/base.html" %}
-{% load static %}
-{% block content %}
+{% load static custom_tags %}
 
-<main class="main" id="top">
-
-
-    
-
-      <!-- ============================================-->
-      <!-- <section> begin ============================-->
-      {% comment %} <section class="pb-11 pt-7 bg-600">
-
-        <div class="container">
-          <div class="row">
-            <div class="col-12">
-              <h6 class="font-sans-serif text-primary fw-bold">Course detail</h6>
-              <h1 class="mb-6">{{get_property_ids.titre_annonce}}</h1>
-            </div>
-          </div>
-        </div>
-        <!-- end of .container-->
-
-      </section> {% endcomment %}
-      <!-- <section> close ============================-->
-      <!-- <section> begin ============================-->
-      {% comment %} <section style="margin-top:-21.5rem">
-
-        <div class="container">
-          <div class="row">
-            <div class="col-md-8">
-              <div class="fader">
-                {% for pic in get_property_ids.pictures.all %}
-                  <div>
-                    <img class="w-100 " src="{{ pic.picture.url }}" alt="..." />
-                  </div>
-                {% endfor %}
-              </div>
-              <h1 class="my-4">Description</h1>
-              <span>{{get_property_ids.description | safe }}</span>
-              
-            </div>
-            <div class="col-md-4">
-              <div class="card">
-                <ul class="list-group list-group-flush">
-                  <li class="list-group-item"><strong>Type de propriété </strong>: {{get_property_ids.type_propriete}}</li>
-                  <li class="list-group-item"><strong>Status </strong>: {{get_property_ids.status}}</li>
-                  <li class="list-group-item"><strong>Prix </strong>: {{get_property_ids.prix_propriete}}</li>
-                  <li class="list-group-item"><strong>Localisation </strong>: {{get_property_ids.localite}}</li>
-                  <li class="list-group-item"><strong>Caractéristiques spéciales </strong>:
-                    {% for caracteristique_speciale in get_property_ids.caracteristique_speciale.all %}
-                      {{ caracteristique_speciale}},
-                    {% endfor %}
-                     
-                    </li>
-                  <li class="list-group-item"><strong>Surface habitable </strong>: 500m</li>
-                  <li class="list-group-item"><strong>Publié par </strong>: {{get_property_ids.proprietaire}}</li>
-                  <li class="list-group-item text-center"><img src="{% static 'app/assets/img/gallery/searching.png' %}" width="78" alt="..." />
-                    <p class="text-muted mb-0 mt-4">Renseignez le formulaire en dessous pour réserver la propriété</p><a class="text-info" href="mailto:vctung@outlook.com">louhsira.contact@gmail.com</a>
-                  </li>
-                </ul>
-              </div>
-              <div class="card mt-4 p-2" id="reserve">
-                <div class="row ">
-                  <div class="col-md-6">
-                    <label class="form-label" for="nameId">Nom et Prénom<span class="text-primary">*</span></label>
-                    <input type="text" class="form-control" name="" placeholder="John Diane" id="nameId" v-model="name">
-                  </div>
-                  <div class="col-md-6">
-                    <label class="form-label" for="phoneId">Téléphone<span class="text-primary">*</span></label>
-                    <input type="text" class="form-control" name="" placeholder="86773620" id="phoneId" v-model="phone">
-                  </div>
-                </div>
-                <div class="row mt-2 mb-4">
-                  <div class="col-md-12">
-                    <label class="form-label" for="emailId">Email<span class="text-primary">*</span></label>
-                    <input type="email" name="" placeholder="example@gmail.com" class="form-control" id="emailId" v-model="email">
-                  </div>
-                </div>
-                <button class="fa-btn-primary fw-bold" @click.prevent="SendReservation()" > Réserver cette propriété</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <!-- end of .container-->
-
-      </section> {% endcomment %}
-      <!-- <section> close ============================-->
-      <!-- ============================================-->
-
-<!-- Section titre -->
-<section class="bg-light py-5">
-  <div class="container">
-    <h6 class="text-primary text-uppercase fw-bold mb-2">Détail de la propriété</h6>
-    <h1 class="fw-bold display-5">{{ get_property_ids.titre_annonce }}</h1>
-  </div>
-</section>
-
-<!-- Section principale -->
-<section class="py-5">
-  <div class="container">
-    <div class="row g-4">
-      
-      <!-- Galerie & description -->
-      <div class="col-lg-8">
-        <!-- Galerie Slick -->
-        <div class="fader mb-4 rounded overflow-hidden shadow-sm">
-          {% for pic in get_property_ids.pictures.all %}
-            <div>
-              <img src="{{ pic.picture.url }}" class="img-fluid w-100" alt="Image propriété">
-            </div>
-          {% endfor %}
-        </div>
-
-        <!-- Description -->
-        <div>
-          <h4 class="fw-semibold mb-3">Description</h4>
-          <p class="text-muted">{{ get_property_ids.description | safe }}</p>
-        </div>
-      </div>
-
-      <!-- Détails & formulaire -->
-      <div class="col-lg-4">
-        
-        <!-- Détails de la propriété -->
-        <div class="card shadow-sm mb-4">
-          <div class="card-body">
-            <ul class="list-group list-group-flush">
-              <li class="list-group-item"><strong>Type :</strong> {{ get_property_ids.type_propriete }}</li>
-              <li class="list-group-item"><strong>Status :</strong> {{ get_property_ids.status }}</li>
-              <li class="list-group-item"><strong>Prix :</strong> {{ get_property_ids.prix_propriete }}</li>
-              <li class="list-group-item"><strong>Localisation :</strong> {{ get_property_ids.localite }}</li>
-              <li class="list-group-item">
-                <strong>Caractéristiques :</strong><br>
-                {% for caracteristique_speciale in get_property_ids.caracteristique_speciale.all %}
-                  <span class="badge bg-primary text-light me-1 mb-1">{{ caracteristique_speciale }}</span>
-                {% endfor %}
-              </li>
-              <li class="list-group-item"><strong>Surface :</strong> 500 m²</li>
-              <li class="list-group-item"><strong>Publié par :</strong> {{ get_property_ids.proprietaire }}</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Info de contact -->
-        <div class="text-center mb-4">
-          <img src="{% static 'app/assets/img/gallery/searching.png' %}" width="60" alt="Contact icon">
-          <p class="text-muted mt-3 mb-1">Renseignez le formulaire ci-dessous pour réserver cette propriété</p>
-          <a href="mailto:louhsira.contact@gmail.com" class="text-decoration-none text-info fw-semibold">louhsira.contact@gmail.com</a>
-        </div>
-
-        <!-- Formulaire de réservation -->
-        <div class="card shadow-sm p-4" id="reserve">
-          <h5 class="fw-bold mb-3">Réserver maintenant</h5>
-          <form @submit.prevent="SendReservation()">
-            <div class="mb-3">
-              <label for="nameId" class="form-label">Nom et Prénom<span class="text-danger">*</span></label>
-              <input type="text" id="nameId" class="form-control" placeholder="John Diane" v-model="name" required>
-            </div>
-            <div class="mb-3">
-              <label for="phoneId" class="form-label">Téléphone<span class="text-danger">*</span></label>
-              <input type="text" id="phoneId" class="form-control" placeholder="86773620" v-model="phone" required>
-            </div>
-            <div class="mb-3">
-              <label for="emailId" class="form-label">Email<span class="text-danger">*</span></label>
-              <input type="email" id="emailId" class="form-control" placeholder="example@gmail.com" v-model="email" required>
-            </div>
-            <button type="submit" class="btn btn-primary w-100 fw-bold">Réserver cette propriété</button>
-          </form>
-        </div>
-
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Section newsletter -->
-{% include "app/includes/_email_sub.html" %}
-
-
-<!-- Section abonnement newsletter -->
-
-
-    </main>
-
-
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 {% endblock %}
 
+{% block body_class %}{% if available %}has-action-bar{% endif %}{% endblock %}
 
-{% block scriptDetail %}
+{% block content %}
+<div class="wrap stack" style="padding-block:20px 72px;gap:28px">
+  {% if preview %}
+    <div class="alert-box" role="status">{% icon "info" %}Aperçu privé : cette annonce n’est pas encore en ligne.</div>
+  {% elif not available %}
+    <div class="alert-box" role="status">{% icon "info" %}Ce bien n’est plus disponible.</div>
+  {% endif %}
 
-<script>
-   $('.fader').slick({
-  dots: true,
-  infinite: true,
-  speed: 500,
-  fade: true,
-  cssEase: 'linear',
-  autoplay: true,
-  mobileFirst: true,
-  prevArrow: '<i class="fa-solid fa-angle-right position-arrow right-arrow d-flex align-items-center justify-content-center">',
-  nextArrow: '<i class="fa-solid fa-angle-left position-arrow left-arrow d-flex align-items-center justify-content-center">',
-});
-</script>
+  <div class="between">
+    <nav class="crumbs" aria-label="Fil d’Ariane">
+      <a href="{% url 'catalogue' %}?transaction={{ nav }}">{% if listing.is_land %}Terrains{% elif listing.is_rental %}Louer{% else %}Acheter{% endif %}</a>{% icon "chevron_right" 14 %}
+      <a href="{% url 'catalogue' %}?localite={{ listing.localite_id }}">{{ listing.localite }}</a>{% icon "chevron_right" 14 %}
+      <span aria-current="page">{{ listing.titre_annonce }}</span>
+    </nav>
+    <div class="row-wrap" style="gap:8px">
+      <button type="button" class="btn btn-sm" data-share="{{ share_url }}">{% icon "share_2" %}<span>Partager</span></button>
+      <button type="button" class="fav" data-fav="{{ listing.pk }}" aria-pressed="false" aria-label="Ajouter aux favoris">{% icon "heart" %}</button>
+    </div>
+  </div>
 
-{% endblock scriptDetail %}
+  <section class="gallery" aria-label="Photos du bien">
+    <div class="gallery-main">
+      {% for photo in photos|slice:":1" %}
+        <button type="button" data-photo="0" aria-label="Agrandir la photo 1"><img src="{{ photo.picture.url }}" alt="{{ photo.title|default:listing.titre_annonce }}"></button>
+      {% empty %}
+        <span class="media-empty">{% icon "image" 30 %}Photos à venir</span>
+      {% endfor %}
+      {% if listing.verified_at %}<span class="pill pill-white">{% icon "shield_check" 14 %}Vérifié le {{ listing.verified_at|date:"j M Y" }}</span>{% endif %}
+      {% if photos %}
+        <span class="gallery-more">
+          <button type="button" class="btn btn-sm btn-line" data-photo="0">{% icon "images" 16 %}{{ photos|length }} photo{{ photos|length|pluralize }}</button>
+          {% if listing.video_url %}<a class="btn btn-sm btn-line" href="{{ listing.video_url }}" target="_blank" rel="noopener">{% icon "play" 16 %}Vidéo</a>{% endif %}
+        </span>
+      {% endif %}
+    </div>
+    {% if photos|length > 1 %}
+      <div class="gallery-side">
+        {% for photo in photos|slice:"1:5" %}
+          <button type="button" data-photo="{{ forloop.counter }}" aria-label="Agrandir la photo {{ forloop.counter|add:1 }}"><img src="{{ photo.picture.url }}" alt="{{ photo.title|default:listing.titre_annonce }}" loading="lazy"></button>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
 
+  <div class="detail">
+    <div class="detail-main">
+      <div class="stack" style="gap:14px">
+        <div class="row-wrap" style="gap:8px">
+          <span class="pill pill-navy">{% if listing.is_rental %}À louer{% else %}À vendre{% endif %}</span>
+          <span class="pill pill-tint">{{ listing.type_propriete }}</span>
+          <span class="pill pill-soft">Réf. {{ listing.reference }}</span>
+        </div>
+        <h1 class="h-1">{{ listing.titre_annonce }}</h1>
+        <p class="place" style="font-size:16px">{% icon "map_pin" %}{{ listing.lieu }}</p>
+      </div>
 
-{% block scriptVueDetail %}
+      <dl class="specs">
+        {% if listing.nbre_chambre %}<div>{% icon "bed_double" 20 %}<dt>chambre{{ listing.nbre_chambre|pluralize }}</dt><dd>{{ listing.nbre_chambre }}</dd></div>{% endif %}
+        {% if listing.nbre_salle_bain %}<div>{% icon "bath" 20 %}<dt>douche{{ listing.nbre_salle_bain|pluralize }}</dt><dd>{{ listing.nbre_salle_bain }}</dd></div>{% endif %}
+        {% if listing.surface_parcelle %}<div>{% icon "ruler" 20 %}<dt>parcelle</dt><dd>{{ listing.surface_parcelle }} m²</dd></div>{% endif %}
+        {% if listing.surface_habitable %}<div>{% icon "house" 20 %}<dt>habitables</dt><dd>{{ listing.surface_habitable }} m²</dd></div>{% endif %}
+        {% if listing.etat %}<div>{% icon "sparkles" 20 %}<dt>état du bien</dt><dd>{{ listing.get_etat_display }}</dd></div>{% endif %}
+        {% if listing.annee_construction %}<div>{% icon "calendar" 20 %}<dt>construction</dt><dd>{{ listing.annee_construction|date:"Y" }}</dd></div>{% endif %}
+      </dl>
 
-<script>
-new Vue({
-  el:"#reserve",
-  delimiters: ['%{', '}'],
-  data:{
-    name: '',
-    phone: '',
-    email: '',
-    property_reserve: {{get_property_ids.id}},
-  },
-  methods:{
-    SendReservation(){
-      if(this.name == "" ,this.phone == "", this.email == ""){
-        Swal.fire({
-          icon: 'error',
-          title: 'Erreur',
-          text: "veuillez remplir tous les champs !!! ",
-          showConfirmButton: true,
-        })
-      }else if(!/^[a-zA-Z0-9.+_-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(this.email)){
-        Swal.fire({
-          icon: 'error',
-          title: 'Erreur',
-          text: "veuillez saisir un addresse Mail correct !!! ",
-          showConfirmButton: true,
-        })
-      }else{
-        let myForm = new FormData();
-        myForm.append('name', this.name)
-        myForm.append('phone', this.phone)
-        myForm.append('email', this.email)
-        myForm.append('property_reserve', this.property_reserve)
+      {% if listing.description %}
+        <section class="stack" style="gap:14px" aria-labelledby="titre-description">
+          <h2 class="h-3" id="titre-description">Description</h2>
+          <div class="body-text">{{ listing.description|safe }}</div>
+        </section>
+      {% endif %}
 
-        axios.defaults.xsrfCookieName = 'XSRF-TOKEN'
-        axios.defaults.xsrfHeaderName = 'X-XSRF-TOKEN'
-        axios.post("{% url 'post-reservation' %}", myForm, {})
-        .then(function(response){
-          if(response.data.success){
-            Swal.fire({
-              icon: 'success',
-              title: 'Reservation envoyée',
-              text: response.data.msg,
-              showConfirmButton: false,
-              timer: 3500,
-            });
-          }else{
-            Swal.fire({
-              icon: 'error',
-              title: 'Reservation non envoyée',
-              text: response.data.msg,
-              showConfirmButton: true,
-            });
-          }
-        })
-      }
-    }
-  }
-})
+      {% if equipments %}
+        <section class="stack" style="gap:14px" aria-labelledby="titre-equipements">
+          <h2 class="h-3" id="titre-equipements">Équipements</h2>
+          <ul class="ticks">{% for equipment in equipments %}<li>{% icon "check" %}{{ equipment.libele }}</li>{% endfor %}</ul>
+        </section>
+      {% endif %}
 
-</script>
-  
-{% endblock scriptVueDetail %}
+      {% if listing.verified_at %}
+        <section class="verified" aria-labelledby="titre-verifie">
+          <div class="verified-head">
+            <span class="icon-box">{% icon "shield_check" 20 %}</span>
+            <div>
+              <h2 class="h-3" id="titre-verifie" style="font-size:18px">Ce que notre équipe a vérifié</h2>
+              <p class="small muted strong">Visite effectuée le {{ listing.verified_at|date:"j F Y" }}{% if listing.verified_by %} par {{ listing.verified_by }}{% endif %}</p>
+            </div>
+          </div>
+          <ul class="ticks">
+            <li><span class="tick-dot">{% icon "check" 14 %}</span><span><strong>Le bien existe et correspond aux photos</strong><small>Constaté lors de la visite</small></span></li>
+            <li><span class="tick-dot">{% icon "check" 14 %}</span><span><strong>Le prix est confirmé</strong><small>{{ listing.prix_propriete|fcfa }} FCFA{% if listing.is_rental %} par mois{% endif %}</small></span></li>
+            {% if listing.mandat %}<li><span class="tick-dot">{% icon "check" 14 %}</span><span><strong>L’agence a un mandat du propriétaire</strong><small>Mandat contrôlé{% if listing.mandat_fin %}, valable jusqu’au {{ listing.mandat_fin|date:"j M Y" }}{% endif %}</small></span></li>{% endif %}
+            {% if agency.rccm_verified %}<li><span class="tick-dot">{% icon "check" 14 %}</span><span><strong>L’agence est identifiée</strong><small>RCCM {{ agency.rccm }} vérifié</small></span></li>{% endif %}
+          </ul>
+          <p class="row-wrap small muted strong" style="gap:6px">{% icon "flag" 14 %}Quelque chose ne correspond pas ? <a href="{% url 'contact' %}?sujet={{ 'Signalement de l’annonce '|add:listing.reference|urlencode }}">Signaler cette annonce</a></p>
+        </section>
+      {% endif %}
+
+      {% if point %}
+        <section class="stack" style="gap:14px" aria-labelledby="titre-localisation">
+          <h2 class="h-3" id="titre-localisation">Localisation</h2>
+          <div class="locmap"><div class="map" id="location-map" data-lat="{{ point.0|stringformat:'.3f' }}" data-lng="{{ point.1|stringformat:'.3f' }}" data-label="{{ listing.lieu }}" role="img" aria-label="Zone approximative du bien, {{ listing.lieu }}"></div></div>
+          <div class="between">
+            <p class="small muted strong">{% icon "map_pin" 14 %} Position approximative. L’adresse exacte vous est communiquée au moment de la visite.</p>
+            <a class="link-more small" href="https://www.google.com/maps/search/?api=1&amp;query={{ point.0|stringformat:'.3f' }},{{ point.1|stringformat:'.3f' }}" target="_blank" rel="noopener">Ouvrir dans Google Maps {% icon "external_link" 14 %}</a>
+          </div>
+        </section>
+      {% endif %}
+    </div>
+
+    <aside class="detail-side" aria-label="Contacter l’agence" id="contacter">
+      <div class="contact-card">
+        <div class="stack" style="gap:14px">
+          <p class="price price-lg"><b style="font-size:34px">{{ listing.prix_propriete|fcfa }}</b><small>FCFA{% if listing.is_rental %} / mois{% endif %}</small></p>
+          {% if listing.is_rental %}
+            <dl class="terms">
+              <div><dt>Caution</dt><dd>{% if listing.caution_mois is not None %}{{ listing.caution_mois }} mois{% else %}À préciser{% endif %}</dd></div>
+              <div><dt>Avance</dt><dd>{% if listing.avance_mois is not None %}{{ listing.avance_mois }} mois{% else %}À préciser{% endif %}</dd></div>
+              <div><dt>Commission</dt><dd>{% if listing.commission_mois is not None %}{{ listing.commission_mois }} mois{% else %}À préciser{% endif %}</dd></div>
+            </dl>
+          {% endif %}
+        </div>
+
+        {% if available %}
+          <div class="stack" style="gap:10px">
+            <a class="btn btn-wa btn-lg" target="_blank" rel="noopener" href="https://wa.me/{% if agency %}{{ agency.whatsapp_number }}{% else %}{{ site.phone_digits }}{% endif %}?text={{ 'Bonjour, je suis intéressé par le bien '|add:listing.reference|urlencode }}">{% icon "message_circle" 20 %}{% if agency %}Écrire à l’agence sur WhatsApp{% else %}Écrire sur WhatsApp{% endif %}</a>
+            <a class="btn btn-line" href="tel:{% if agency.phone %}+{{ agency.phone|wa }}{% else %}+{{ site.phone_digits }}{% endif %}">{% icon "phone" %}Appeler le {{ agency.phone|default:site.phone }}</a>
+          </div>
+          <div class="or">ou demandez une visite</div>
+          <form class="form" method="post" action="{{ listing.get_absolute_url }}#contacter" id="visite">
+            {% csrf_token %}
+            {% include "app/includes/_field.html" with field=form.name_of_reserver %}
+            {% include "app/includes/_field.html" with field=form.phone %}
+            <fieldset class="field">
+              <legend>Quand souhaitez-vous visiter ?</legend>
+              <div class="chips">{% for radio in form.visit_date %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+              <div class="chips" style="margin-top:6px">{% for radio in form.visit_slot %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+              {% for error in form.visit_date.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </fieldset>
+            <button class="btn btn-cta btn-lg" type="submit">{% icon "calendar_check" 20 %}Demander une visite</button>
+            <p class="small muted" style="display:flex;gap:8px">{% icon "clock" 15 %}Votre demande est transmise avec l’heure d’envoi. Aucun frais de visite.</p>
+          </form>
+        {% endif %}
+      </div>
+
+      {% if agency %}
+        <div class="agency-card">
+          <div class="byline" style="gap:12px">
+            <span class="avatar avatar-lg" aria-hidden="true">{{ agency.initials }}</span>
+            <span>
+              <strong style="display:flex;gap:6px;font-size:16px;color:var(--ink)">{{ agency.name }}{% if agency.rccm_verified %}{% icon "badge_check" 18 label="Agence vérifiée" %}{% endif %}</strong>
+              <span class="muted small">Agence partenaire{% if agency.partner_since %} depuis {{ agency.partner_since|date:"F Y" }}{% endif %}</span>
+            </span>
+          </div>
+          <dl class="terms">
+            <div><dt>Réponse</dt><dd>{{ agency.response_time|default:"—" }}</dd></div>
+            <div><dt>Biens en ligne</dt><dd>{{ agency_count }}</dd></div>
+            <div><dt>Vérifié</dt><dd>{% if agency.rccm_verified %}RCCM{% else %}En cours{% endif %}</dd></div>
+          </dl>
+          <a class="btn btn-tint" href="{% url 'catalogue' %}?agence={{ agency.pk }}">Voir les biens de l’agence</a>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+
+{% if similar %}
+  <section class="wrap" style="padding-block:16px 96px" aria-labelledby="titre-similaires">
+    <div class="section-head">
+      <h2 class="h-2" id="titre-similaires" style="font-size:26px">Biens similaires</h2>
+      <a class="link-more" href="{% url 'catalogue' %}?transaction={{ nav }}">Voir plus{% icon "chevron_right" %}</a>
+    </div>
+    <div class="grid-cards">{% for item in similar %}{% include "app/includes/_card.html" %}{% endfor %}</div>
+  </section>
+{% endif %}
+
+{% if available %}
+  <div class="action-bar">
+    <a class="btn btn-line btn-icon" aria-label="Appeler" href="tel:{% if agency.phone %}+{{ agency.phone|wa }}{% else %}+{{ site.phone_digits }}{% endif %}">{% icon "phone" 20 %}</a>
+    <a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/{% if agency %}{{ agency.whatsapp_number }}{% else %}{{ site.phone_digits }}{% endif %}">{% icon "message_circle" %}WhatsApp</a>
+    <a class="btn btn-cta" href="#visite">{% icon "calendar" %}Visite</a>
+  </div>
+{% endif %}
+
+{% if photos %}
+  <dialog class="lightbox" id="lightbox" aria-label="Photos du bien">
+    <div class="lightbox-bar">
+      <button type="button" data-prev aria-label="Photo précédente">{% icon "arrow_left" %}</button>
+      <span data-counter></span>
+      <span class="row-wrap" style="gap:8px">
+        <button type="button" data-next aria-label="Photo suivante">{% icon "chevron_right" %}</button>
+        <button type="button" data-close aria-label="Fermer">{% icon "x" %}</button>
+      </span>
+    </div>
+    <img src="data:," alt="">
+    {% for photo in photos %}<span hidden data-src="{{ photo.picture.url }}" data-alt="{{ photo.title|default:listing.titre_annonce }}"></span>{% endfor %}
+  </dialog>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if point %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>{% endif %}
+{% endblock %}

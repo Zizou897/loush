@@ -1,0 +1,101 @@
+{% extends "gestion/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Paiements{% endblock %}
+
+{% block content %}
+<div class="title-row">
+  <div><h1>Paiements</h1><p>Loyers de {{ period|date:"F Y" }}</p></div>
+  <div class="row-wrap">
+    <span class="month-nav">
+      <a href="?mois={{ previous|date:'Y-m' }}" aria-label="Mois précédent">{% icon "arrow_left" 16 %}</a>
+      <span>{{ period|date:"F Y" }}</span>
+      <a href="?mois={{ following|date:'Y-m' }}" aria-label="Mois suivant">{% icon "chevron_right" 16 %}</a>
+    </span>
+    <a class="btn btn-line" href="{% url 'agence-paiements-export' %}?mois={{ period|date:'Y-m' }}">{% icon "download" %}Exporter</a>
+    <a class="btn btn-cta" href="{% url 'agence-paiement-nouveau' %}?mois={{ period|date:'Y-m' }}">{% icon "plus" %}Enregistrer un paiement</a>
+  </div>
+</div>
+
+{% if earlier_late %}
+  <div class="alert-box" role="status">
+    {% icon "circle_alert" 20 %}
+    <p style="flex:1 1 320px">{{ earlier_late|length }} loyer{{ earlier_late|length|pluralize }} des mois précédents reste{{ earlier_late|length|pluralize:"nt" }} à solder.</p>
+    <a class="btn btn-sm btn-line" href="?mois={{ earlier_late.0.period|date:'Y-m' }}">Voir {{ earlier_late.0.period|date:"F Y" }}</a>
+  </div>
+{% endif %}
+
+<section class="box kpis" aria-label="Synthèse du mois">
+  <div class="kpi"><span>Attendu</span><p><b>{{ summary.expected|fcfa }}</b><small>FCFA</small></p><span class="note">{{ summary.tenants }} locataire{{ summary.tenants|pluralize }}</span></div>
+  <div class="kpi"><span>Encaissé</span><p><b class="good">{{ summary.collected|fcfa }}</b><small>FCFA</small></p><span class="meter" role="img" aria-label="{{ summary.rate }} % encaissé"><i style="width:{{ summary.rate }}%"></i></span></div>
+  <div class="kpi"><span>Paiements partiels</span><p><b class="warn">{{ summary.partial_count }}</b><small>{{ summary.partial_remaining|fcfa }} FCFA restants</small></p></div>
+  <div class="kpi">
+    <span>Impayés après J+5</span>
+    <p><b class="bad">{{ summary.unpaid_count }}</b><small>pour {{ summary.unpaid_amount|fcfa }} FCFA</small></p>
+    {% if reminder_first %}<a class="small strong" href="{{ reminder_first }}" target="_blank" rel="noopener">Relancer le premier sur WhatsApp</a>{% endif %}
+  </div>
+</section>
+
+<div class="cols cols-top">
+  <div class="stack" style="flex:999 1 560px;min-width:0">
+    <div class="between">
+      <nav class="segmented" aria-label="Filtrer les paiements" style="background:#fff;border:1px solid var(--line)">
+        <a href="{% qs statut=None quittance=None %}" {% if not status %}aria-current="true"{% endif %}>Tous ({{ summary.tenants }})</a>
+        <a href="{% qs statut='paye' quittance=None %}" {% if status == "paye" %}aria-current="true"{% endif %}>Payés ({{ summary.paid_count }})</a>
+        <a href="{% qs statut='partiel' quittance=None %}" {% if status == "partiel" %}aria-current="true"{% endif %}>Partiels ({{ summary.partial_count }})</a>
+        <a href="{% qs statut='impaye' quittance=None %}" {% if status == "impaye" %}aria-current="true"{% endif %}>Impayés ({{ summary.unpaid_count }})</a>
+      </nav>
+      <form method="get" role="search">
+        <input type="hidden" name="mois" value="{{ period|date:'Y-m' }}">
+        {% if status %}<input type="hidden" name="statut" value="{{ status }}">{% endif %}
+        <label class="search search-line">{% icon "search" 16 %}<input type="search" name="q" value="{{ query }}" placeholder="Locataire ou bien…" aria-label="Chercher un locataire ou un bien"></label>
+      </form>
+    </div>
+    <div class="box table-box">
+      <table style="min-width:640px">
+        <caption class="sr-only">Loyers de {{ period|date:"F Y" }}</caption>
+        <thead><tr><th scope="col">Locataire et bien</th><th scope="col" class="right">Dû</th><th scope="col" class="right">Payé</th><th scope="col">Statut</th><th scope="col" class="right">Quittance</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr {% if selected and row.payment.pk == selected.pk %}class="is-selected"{% endif %}>
+              <th scope="row">{{ row.lease.tenant_name }}<small>{{ row.lease.bien.titre_annonce }}, {{ row.lease.bien.localite }}</small></th>
+              <td class="right">{{ row.due|fcfa }}</td>
+              <td class="right">
+                <strong class="{% if not row.paid %}bad{% endif %}">{{ row.paid|fcfa }}</strong>
+                <small>{% if row.payment.paid_on %}{{ row.payment.paid_on|date:"j M" }}, {{ row.payment.get_method_display }}{% else %}Échéance le {{ row.lease.due_day }}{% endif %}</small>
+              </td>
+              <td><span class="pill pill-dot {{ row.css }}">{{ row.label }}</span></td>
+              <td class="right">
+                <span class="actions">
+                  {% if row.paid %}
+                    <a class="icon-btn" href="{% qs quittance=row.payment.pk %}" aria-label="Voir la quittance de {{ row.lease.tenant_name }}">{% icon "file_text" 16 %}</a>
+                  {% endif %}
+                  {% if row.status != "paye" %}
+                    <a class="btn btn-line btn-sm" href="{% url 'agence-paiement-nouveau' %}?mois={{ period|date:'Y-m' }}&bail={{ row.lease.pk }}">Encaisser</a>
+                    {% if row.reminder %}<a class="icon-btn icon-btn-send" href="{{ row.reminder }}" target="_blank" rel="noopener" aria-label="Relancer {{ row.lease.tenant_name }} sur WhatsApp">{% icon "message_circle" 16 %}</a>{% endif %}
+                  {% endif %}
+                </span>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="empty-cell">Aucun loyer à afficher. <a href="{% url 'agence-locataires' %}">Ajouter un bail</a></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if selected %}
+    <aside class="box box-pad" style="flex:1 1 340px;max-width:400px" aria-labelledby="titre-quittance">
+      <div class="between"><h2 id="titre-quittance">Quittance</h2><a class="icon-btn" href="{% qs quittance=None %}" aria-label="Fermer le panneau">{% icon "x" 16 %}</a></div>
+      {% include "gestion/_receipt.html" with payment=selected %}
+      {% if selected.sent_at %}<p class="row-wrap small strong good" style="gap:8px">{% icon "circle_check" 16 %}Envoyée le {{ selected.sent_at|date:"j M à H:i" }}</p>{% endif %}
+      <form method="post" action="{% url 'agence-quittance-envoyer' selected.pk %}" target="_blank">
+        {% csrf_token %}
+        <button class="btn btn-wa btn-block" type="submit">{% icon "message_circle" %}Envoyer sur WhatsApp</button>
+      </form>
+      <a class="btn btn-line" href="{% url 'agence-quittance' selected.pk %}">{% icon "printer" %}Imprimer ou enregistrer en PDF</a>
+    </aside>
+  {% endif %}
+</div>
+{% endblock %}

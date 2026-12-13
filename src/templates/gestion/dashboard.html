@@ -1,0 +1,117 @@
+{% extends "gestion/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Tableau de bord{% endblock %}
+
+{% block content %}
+<div class="title-row">
+  <div>
+    <h1>Bonjour {{ member.user.first_name|default:member.display_name }}</h1>
+    {% now "l j F Y" as today %}
+    <p>{{ today|capfirst }}. Voici l’activité de {{ agency.name }}.</p>
+  </div>
+  <a class="btn btn-cta" href="{% url 'agence-bien-nouveau' %}">{% icon "plus" %}Ajouter un bien</a>
+</div>
+
+{% if late_count %}
+  <div class="alert-box" role="alert">
+    {% icon "circle_alert" 20 %}
+    <p style="flex:1 1 320px">{{ late_tenants }} locataire{{ late_tenants|pluralize }} en retard de plus de 5 jours, soit {{ late_amount|fcfa }} FCFA en attente depuis {{ late_since|date:"F Y" }}.</p>
+    <a class="btn btn-sm btn-wa" href="{% url 'agence-paiements' %}?mois={{ late_since|date:'Y-m' }}">{% icon "message_circle" 16 %}Voir et relancer</a>
+  </div>
+{% endif %}
+
+<section class="box kpis" aria-label="Indicateurs du mois">
+  <div class="kpi">
+    <span>Loyers encaissés en {{ period|date:"F" }}</span>
+    <p><b>{{ summary.collected|fcfa }}</b><small>FCFA</small></p>
+    <span class="meter" role="img" aria-label="{{ summary.rate }} % des loyers attendus"><i style="width:{{ summary.rate }}%"></i></span>
+    <span class="note good">{{ summary.rate }} % des loyers attendus</span>
+  </div>
+  <div class="kpi">
+    <span>Demandes reçues en {{ period|date:"F" }}</span>
+    <p><b>{{ month_leads }}</b><small>demande{{ month_leads|pluralize }}</small></p>
+    <span class="note">{{ nav_leads }} à traiter</span>
+  </div>
+  <div class="kpi">
+    <span>Impayés en cours</span>
+    <p><b>{{ late_amount|fcfa }}</b><small>FCFA</small></p>
+    <span class="note {% if late_count %}bad{% else %}good{% endif %}">{{ late_tenants }} locataire{{ late_tenants|pluralize }} en retard</span>
+  </div>
+  <div class="kpi">
+    <span>Biens en gestion</span>
+    <p><b>{{ total }}</b><small>bien{{ total|pluralize }}</small></p>
+    <span class="note">{{ online }} en ligne, {{ review }} en validation</span>
+  </div>
+</section>
+
+<div class="cols">
+  <section class="box box-pad wide" aria-labelledby="titre-loyers">
+    <div><h2 id="titre-loyers">Loyers attendus et encaissés</h2><p class="small muted strong">6 derniers mois, en FCFA</p></div>
+    <div class="legend"><span style="--c:#dddbee">Attendu</span><span style="--c:#292363">Encaissé</span><span style="--c:#c43e14">Mois en cours</span></div>
+    <div class="chart">
+      {% for month in months %}
+        <div class="chart-col {% if month.current %}current{% endif %}">
+          <div class="chart-bars" role="img" aria-label="{{ month.label }} : {{ month.collected|fcfa }} encaissés sur {{ month.expected|fcfa }} attendus" title="{{ month.collected|fcfa }} / {{ month.expected|fcfa }} FCFA">
+            <i style="height:{{ month.h_expected }}%"></i><i style="height:{{ month.h_collected }}%"></i>
+          </div>
+          <span>{{ month.label }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="box box-pad narrow-col" aria-labelledby="titre-demandes">
+    <div class="between">
+      <div><h2 id="titre-demandes">Demandes de la marketplace</h2><p class="small muted strong">Demandes de visite</p></div>
+      {% if nav_leads %}<span class="pill pill-cta">{{ nav_leads }} nouvelle{{ nav_leads|pluralize }}</span>{% endif %}
+    </div>
+    <ul class="leads-list">
+      {% for lead, style in leads %}
+        <li>
+          <span class="lead-icon lead-icon-visit">{% icon "calendar" 15 %}</span>
+          <div><strong>{{ lead.name_of_reserver }}</strong><small>{{ lead.propriete_reserve.titre_annonce }}</small></div>
+          <div class="right"><small>{{ lead.created_at|date:"j M" }}</small><span class="pill {{ style }}">{{ lead.get_lead_status_display }}</span></div>
+        </li>
+      {% empty %}
+        <li class="muted">Aucune demande pour le moment.</li>
+      {% endfor %}
+    </ul>
+    <a class="btn btn-tint" style="margin-top:auto" href="{% url 'agence-demandes' %}">Voir toutes les demandes</a>
+  </section>
+</div>
+
+<div class="cols">
+  <section class="box box-pad narrow-col" aria-labelledby="titre-annonces">
+    <h2 id="titre-annonces">Annonces sur la marketplace</h2>
+    <div class="row-wrap" style="gap:24px">
+      <div class="ring" style="background:conic-gradient({{ ring }})" role="img" aria-label="{{ total }} biens : {{ online }} en ligne, {{ review }} en validation, {{ off }} non publiés, {{ refused }} refusés">
+        <div><b>{{ total }}</b><small>bien{{ total|pluralize }}</small></div>
+      </div>
+      <ul class="ring-legend">
+        <li style="--c:#292363"><span>En ligne</span><strong>{{ online }}</strong></li>
+        <li style="--c:#f15b29"><span>En validation</span><strong>{{ review }}</strong></li>
+        <li style="--c:#cfcde0"><span>Non publiées</span><strong>{{ off }}</strong></li>
+        <li style="--c:#c62828"><span>Refusées</span><strong>{{ refused }}</strong></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="box wide" aria-labelledby="titre-agents" style="overflow:hidden">
+    <div style="padding:20px 24px 14px"><h2 id="titre-agents">Performance des agents</h2><p class="small muted strong">Depuis l’ouverture de l’espace</p></div>
+    <div class="table-box">
+      <table style="min-width:520px">
+        <thead><tr><th scope="col">Agent</th><th scope="col" class="right">Biens</th><th scope="col" class="right">Demandes</th><th scope="col" class="right">Visites faites</th><th scope="col" class="right">Conclus</th></tr></thead>
+        <tbody>
+          {% for agent in agents %}
+            <tr>
+              <th scope="row"><span class="byline"><span class="avatar avatar-sm" aria-hidden="true">{{ agent.member.initials }}</span>{{ agent.member.display_name }}</span></th>
+              <td class="right">{{ agent.listings }}</td><td class="right">{{ agent.leads }}</td><td class="right">{{ agent.visits }}</td><td class="right strong">{{ agent.closed }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% load static custom_tags %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Espace agence{% endblock %} · LouhSira</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'app/assets/img/logo.svg' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'app/assets/css/louhsira.css' %}">
+  <link rel="stylesheet" href="{% static 'app/assets/css/agence.css' %}">
+</head>
+<body class="agency">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <div class="shell">
+    <nav class="side" id="side" aria-label="Espace agence">
+      <a class="brand" href="{% url 'welcome' %}"><img src="{% static 'app/assets/img/logo-clair.svg' %}" alt=""><span>LouhSira</span></a>
+      <button class="side-toggle" type="button" data-toggle="#side" aria-expanded="false" aria-label="Menu">{% icon "menu" 24 %}</button>
+      <div class="side-agency">
+        <span class="avatar avatar-orange" aria-hidden="true">{{ agency.initials }}</span>
+        <div><strong>{{ agency.name }}</strong><small>{{ agency.city }}</small></div>
+      </div>
+      <div class="side-group">
+        <span>Gestion</span>
+        <a class="side-link" href="{% url 'agence-tableau' %}" {% if active == "tableau" %}aria-current="page"{% endif %}>{% icon "layout_dashboard" %}<span>Tableau de bord</span></a>
+        <a class="side-link" href="{% url 'agence-biens' %}" {% if active == "biens" %}aria-current="page"{% endif %}>{% icon "house" %}<span>Biens</span><span class="count">{{ nav_listings }}</span></a>
+        <a class="side-link" href="{% url 'agence-proprietaires' %}" {% if active == "proprietaires" %}aria-current="page"{% endif %}>{% icon "key_round" %}<span>Propriétaires</span></a>
+        <a class="side-link" href="{% url 'agence-locataires' %}" {% if active == "locataires" %}aria-current="page"{% endif %}>{% icon "users" %}<span>Locataires</span></a>
+        <a class="side-link" href="{% url 'agence-paiements' %}" {% if active == "paiements" %}aria-current="page"{% endif %}>{% icon "wallet" %}<span>Paiements et quittances</span>{% if nav_unpaid %}<span class="count count-hot">{{ nav_unpaid }}</span>{% endif %}</a>
+      </div>
+      <div class="side-group">
+        <span>Marketplace</span>
+        <a class="side-link" href="{% url 'agence-demandes' %}" {% if active == "demandes" %}aria-current="page"{% endif %}>{% icon "inbox" %}<span>Demandes</span>{% if nav_leads %}<span class="count count-hot">{{ nav_leads }}</span>{% endif %}</a>
+        <a class="side-link" href="{% url 'agence-biens' %}?marche=en-ligne">{% icon "globe" %}<span>Mes annonces en ligne</span></a>
+      </div>
+      <div class="side-group">
+        <span>Pilotage</span>
+        <a class="side-link" href="{% url 'agence-equipe' %}" {% if active == "equipe" %}aria-current="page"{% endif %}>{% icon "user_round_cog" %}<span>Équipe</span></a>
+      </div>
+      <div class="side-foot">
+        {% if agency.advisor_name %}
+          <div class="side-advisor"><strong>{% icon "life_buoy" 16 %}Votre conseiller</strong>{{ agency.advisor_name }}{% if agency.advisor_phone %}, {{ agency.advisor_phone }}{% endif %}</div>
+        {% endif %}
+        <div class="side-user">
+          <span class="avatar" aria-hidden="true">{{ member.initials }}</span>
+          <div><strong>{{ member.display_name }}</strong><small>{{ member.get_role_display }}</small></div>
+          <form method="post" action="{% url 'agence-deconnexion' %}">
+            {% csrf_token %}
+            <button type="submit" aria-label="Se déconnecter">{% icon "log_out" %}</button>
+          </form>
+        </div>
+      </div>
+    </nav>
+
+    <div class="workspace">
+      <header class="topbar">
+        <form class="search" action="{% url 'agence-biens' %}" method="get" role="search">
+          {% icon "search" %}
+          <input type="search" name="q" aria-label="Rechercher" placeholder="Rechercher un bien, un locataire, une référence…">
+        </form>
+        <span class="spacer"></span>
+        <a class="topbar-link" href="{% url 'catalogue' %}?agence={{ agency.pk }}">{% icon "external_link" %}Voir ma vitrine</a>
+        <a class="bell {% if nav_leads %}has-news{% endif %}" href="{% url 'agence-demandes' %}?statut=nouveau" aria-label="Nouvelles demandes : {{ nav_leads }}">{% icon "bell" 20 %}</a>
+      </header>
+      <main class="content" id="contenu">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% include "app/includes/_messages.html" %}
+  <script src="{% static 'app/assets/js/louhsira.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

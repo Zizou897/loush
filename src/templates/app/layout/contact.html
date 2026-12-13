@@ -1,160 +1,36 @@
 {% extends "app/base/base.html" %}
-{% load static %}
+{% load custom_tags %}
+
 {% block content %}
-
-<!-- section header -->
-<section class="bg-light text-color py-5">
-  <div class="container text-center">
-    <h1 class="display-5 fw-bold">Contactez-nous</h1>
-    <p class="lead">Vous avez une question ? Une demande spécifique ? Nous sommes là pour vous aider.</p>
+<section class="page-head">
+  <div class="wrap">
+    <h1 class="h-1">Contactez-nous</h1>
+    <p>Une question, un doute sur une annonce, une visite à organiser ? Nous vous répondons.</p>
   </div>
 </section>
-
-<!-- section contact info & form -->
-<section class="py-5">
-  <div class="container">
-    <div class="row g-5">
-      
-      <!-- Infos de contact -->
-      <div class="col-lg-5">
-        <h3 class="fw-bold mb-3">Nos coordonnées</h3>
-        <p class="text-muted mb-4">N'hésitez pas à nous joindre pour toute demande de renseignement ou pour programmer une visite.</p>
-
-        <div class="d-flex align-items-start mb-3">
-          <i class="fas fa-map-marker-alt text-primary me-3 fs-4"></i>
-          <div>
-            <h6 class="fw-semibold mb-1">Adresse</h6>
-            <p class="mb-0">{{get_configs.louhsira_address}}</p>
-          </div>
-        </div>
-
-        <div class="d-flex align-items-start mb-3">
-          <i class="fas fa-envelope text-primary me-3 fs-4"></i>
-          <div>
-            <h6 class="fw-semibold mb-1">Email</h6>
-            <p class="mb-0">{{get_configs.louhsira_email}}</p>
-          </div>
-        </div>
-
-        <div class="d-flex align-items-start mb-3">
-          <i class="fas fa-phone text-primary me-3 fs-4"></i>
-          <div>
-            <h6 class="fw-semibold mb-1">Téléphone</h6>
-            <p class="mb-0">{{get_configs.louhsira_phone}}</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Formulaire de contact -->
-      <div class="col-lg-7">
-        <div class="card border-0 p-4">
-          <h4 class="fw-bold mb-3">Écrivez-nous</h4>
-          <form id="contact_form">
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label for="name" class="form-label">Nom complet <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" id="name" placeholder="Votre nom" v-model="name">
-              </div>
-              <div class="col-md-6 mb-3">
-                <label for="email" class="form-label">Adresse email <span class="text-danger">*</span></label>
-                <input type="email" class="form-control" id="email" placeholder="exemple@mail.com" v-model="email">
-              </div>
-            </div>
-
-            <div class="mb-3">
-              <label for="subject" class="form-label">Sujet <span class="text-danger">*</span></label>
-              <input type="text" class="form-control" id="subject" placeholder="Objet de votre message" v-model="subject">
-            </div>
-
-            <div class="mb-3">
-              <label for="message" class="form-label">Message <span class="text-danger">*</span></label>
-              <textarea id="message" class="form-control" rows="5" placeholder="Votre message ici..." v-model="message"></textarea>
-            </div>
-
-            <button type="submit" @click.prevent="SendContact()" class="btn btn-primary w-100 fw-bold">Envoyer le message</button>
-          </form>
-        </div>
-      </div>
+<section class="wrap page-body split split-top">
+  <div class="col-a">
+    <div class="row-wrap"><span class="icon-box">{% icon "phone" %}</span><span><strong>Téléphone</strong><br><a href="tel:+{{ site.phone_digits }}">{{ site.phone }}</a></span></div>
+    <div class="row-wrap"><span class="icon-box">{% icon "message_circle" %}</span><span><strong>WhatsApp</strong><br><a href="https://wa.me/{{ site.phone_digits }}" target="_blank" rel="noopener">Écrire à LouhSira</a></span></div>
+    <div class="row-wrap"><span class="icon-box">{% icon "inbox" %}</span><span><strong>E-mail</strong><br><a href="mailto:{{ site.email }}">{{ site.email }}</a></span></div>
+    <div class="row-wrap"><span class="icon-box">{% icon "map_pin" %}</span><span><strong>Adresse</strong><br>{{ site.address }}</span></div>
+    <form class="form panel" method="post" action="{% url 'post-news' %}" style="padding:20px;gap:10px">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'contact' %}">
+      <label class="field"><span class="field-label">Recevoir nos nouveautés par e-mail</span><input class="input" type="email" name="email" required placeholder="vous@exemple.com"></label>
+      <button class="btn btn-line" type="submit">M’abonner</button>
+    </form>
+  </div>
+  <form class="panel-form form col-b" method="post">
+    {% csrf_token %}
+    <h2 class="h-3">Écrivez-nous</h2>
+    <div class="fields">
+      {% include "app/includes/_field.html" with field=form.name %}
+      {% include "app/includes/_field.html" with field=form.email %}
+      {% include "app/includes/_field.html" with field=form.subject wide=True %}
+      {% include "app/includes/_field.html" with field=form.message wide=True %}
     </div>
-  </div>
+    <button class="btn btn-cta btn-lg" type="submit">Envoyer le message</button>
+  </form>
 </section>
-
-<!-- section carte Google Maps -->
-<section class="p-0">
-  <div class="map-responsive" style="height: 400px;">
-    <iframe 
-      src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3958.7127791907664!2d-4.008256484338751!3d5.360205296085821!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xfc1ec4d79d99999%3A0x9999999999999999!2sAbidjan!5e0!3m2!1sfr!2sci!4v1612345678901"
-      width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade">
-    </iframe>
-  </div>
-</section>
-
-
-{% endblock content %}
-
-{% block contactForm %}
-<script>
-
-  new Vue({
-      el:"#contact_form",
-      delimiters: ['%{', '}'],
-      data:{
-        name: '',
-        email: '',
-        subject: '',
-        message: '',
-      
-      },
-      methods:{
-        SendContact(){
-          if(this.name == '', this.subject == '', this.message == ''){
-            Swal.fire({
-              icon: 'error',
-              title: 'Erreur',
-              text: "veuillez remplir tous les champs !!!",
-              showConfirmButton: true,
-            })
-          }else if(!/^[a-zA-Z0-9.+_-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(this.email)){
-            Swal.fire({
-              icon: 'error',
-              title: 'Erreur',
-              text: "un mail valide svp !!!",
-              showConfirmButton: true,
-            })
-          }else{
-            let myForm = new FormData();
-            myForm.append('name', this.name)
-            myForm.append('email', this.email)
-            myForm.append('subject', this.subject)
-            myForm.append('message', this.message)
-
-            axios.defaults.xsrfCookieName = 'XSRF-TOKEN'
-            axios.defaults.xsrfHeaderName = 'X-XSRF-TOKEN'
-            axios.post(" {% url 'contact-us' %} ", myForm,{})
-            .then(function(response){
-              if(response.data.success){
-                Swal.fire({
-                  icon: 'success',
-                  title: 'Demande envoyee',
-                  text: response.data.msg ,
-                  showConfirmButton: true,
-                  timer: 3500
-                });
-                window.setTimeout(function(){window.location.reload();}, 3500);
-                        
-              }else{
-                Swal.fire({
-                  icon: 'error',
-                  title: 'Demande non envoyee',
-                  text: response.data.msg ,
-                  showConfirmButton: true,
-                });
-              }
-            })
-          }
-        }
-      }
-    });
-
-</script>
-{% endblock contactForm %}
+{% endblock %}

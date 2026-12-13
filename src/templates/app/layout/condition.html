@@ -1,38 +1,17 @@
 {% extends "app/base/base.html" %}
-{% load static %}
+
 {% block content %}
-    <style>
-        .grew{
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            background-color: #f5f5f5;
-            padding: 15px 10px;
-           
-        }
-    </style>
-    <section class="bg-600">
-        <div class="container">
-            <div class="row">
-                <h2 class="text-center">Conditions Générale d'Utilisation (CGU)</h2>
-            </div>
-        </div>
-    </section>
-    <section>
-        <div class="container py-4">
-            <div class="row">
-                {% for value in get_cgu_s %}
-                    
-                    <div class="col-md-12">
-                        <h5 class="text-secondary font-sans-serif fw-bold">{{value.title}}</h5>
-                        <div class="grew mb-4">
-                            {{value.libele}}
-                        </div>
-                    </div>
-                {% endfor %}
-
-            </div>
-        </div>
-    </section>
-
-
-{% endblock content %}
+<section class="page-head">
+  <div class="wrap"><h1 class="h-1">Conditions générales d’utilisation</h1></div>
+</section>
+<section class="wrap page-body form-page stack-lg">
+  {% for section in sections %}
+    <article class="stack">
+      <h2 class="h-3">{{ section.title }}</h2>
+      <p class="body-text">{{ section.libele|linebreaksbr }}</p>
+    </article>
+  {% empty %}
+    <p class="body-text">Les conditions d’utilisation seront publiées prochainement.</p>
+  {% endfor %}
+</section>
+{% endblock %}

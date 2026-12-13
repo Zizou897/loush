@@ -1,335 +1,222 @@
 {% extends "app/base/base.html" %}
-{% load static %}
-{% load custom_tags %}
+{% load static custom_tags %}
+
+{% block header %}{% endblock %}
+
 {% block content %}
+<section class="hero" aria-label="Recherche">
+  <svg class="hero-shape" viewBox="0 0 740 700" width="740" height="700" aria-hidden="true"><path d="M0 700 L740 272.7 L740 502.7 L398.4 700 Z"></path></svg>
+  <header class="on-dark" style="position:relative">{% include "app/includes/_nav.html" with dark=True %}</header>
 
-<section class="py-6 bg-light position-relative overflow-hidden" id="home-banner">
-  <div class="container">
-    <div class="row align-items-center justify-content-between">
+  <div class="wrap hero-inner">
+    <div class="hero-grid">
+      <div class="hero-main">
+        <p class="hero-note rise"><span class="live-dot" aria-hidden="true"></span><span><strong>{{ total }}</strong> bien{{ total|pluralize:"s" }} en ligne{% if verified_total %}, dont <strong>{{ verified_total }}</strong> visité{{ verified_total|pluralize:"s" }} par notre équipe{% endif %}</span></p>
+        <h1 class="h-display rise rise-2">Le bon logement à Ouaga, <mark class="hl">sans démarcheur</mark> ni mauvaise surprise.</h1>
+        <p class="lead rise rise-3">Le prix affiché est le vrai prix. Vous écrivez directement à l’agence, sur WhatsApp ou par téléphone, sans intermédiaire.</p>
 
-      <!-- Texte principal -->
-      <div class="col-md-7 col-lg-6 text-center text-md-start">
-        <h1 class="display-5 fw-bold fs-6 mb-4 text-color ">
-          Votre futur bien vous attend avec <span class="text-primary">Louh</span>Sira.
-        </h1>
-        <p class="lead mb-4">
-          Découvrez une nouvelle façon simple, rapide et fiable de trouver, vendre ou louer votre propriété au Burkina Faso.<br>
-          Louhsira vous connecte avec les meilleures offres du marché, sans stress ni tracas.
-        </p>
-
-        <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center justify-content-md-start">
-          <button class="btn btn-primary btn-lg px-4 fw-semibold" data-bs-toggle="modal" data-bs-target="#modalSearch">
-            🔍 Chercher un bien
-          </button>
-          <button class="btn btn-outline-primary btn-lg px-4 fw-semibold" data-bs-toggle="modal" data-bs-target="#staticBackdrop">
-            📤 Publier une annonce
-          </button>
-        </div>
-      </div>
-
-      <!-- Image -->
-      <div class="col-md-5 col-lg-6 mt-5 mt-md-0 text-center">
-        <img src="{{ get_banners.picture.url }}" alt="Visuel Louhsira" class="img-fluid animated-banner">
-      </div>
-
-    </div>
-  </div>
-</section>
-
-<style>
-  #home-banner {
-    background: linear-gradient(to bottom right, #e8f0fe, #ffffff);
-  }
-
-  .animated-banner {
-    animation: floatY 4s ease-in-out infinite;
-    max-width: 500px;
-  }
-
-  @keyframes floatY {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-12px); }
-  }
-
-  @media (max-width: 768px) {
-    #home-banner h1 {
-      font-size: 1.9rem;
-    }
-    .animated-banner {
-      max-width: 100%;
-    }
-  }
-</style>
-
-
-{% include "app/includes/_trusts.html" %}
-
-<section class="py-5" style="background: #e8effa; margin-top: 100px;" id="property-section">
-  <div class="container">
-    
-    <!-- Titre principal -->
-    <div class="row mb-5">
-      <div class="col-12 text-center">
-        <h2 class="fw-bold text-dark">
-          Trouvez ou vendez votre propriété en toute simplicité avec <span class="text-primary">Louhsira</span>
-        </h2>
-      </div>
-    </div>
-
-    <!-- Contenu en 3 colonnes -->
-    <div class="row align-items-center g-5">
-
-      <!-- Bloc gauche -->
-      <div class="col-lg-4">
-        <h4 class="fw-bold mb-3">Visibilité Optimale</h4>
-        <p class="">
-          Chaque propriété est mise en valeur avec des photographies professionnelles et des descriptions détaillées, assurant une présentation attrayante pour attirer les acheteurs et locataires potentiels.
-        </p>
-        <a href="{% url 'catalogue' %}" class="btn btn-primary mt-3">
-          Découvrez
-        </a>
-      </div>
-
-      <!-- Image au centre -->
-      <div class="col-lg-4 text-center">
-        <img src="{{ get_banners.picture.url }}" alt="Visuel Louhsira" class="img-fluid rounded">
-      </div>
-
-      <!-- Bloc droit -->
-      <div class="col-lg-4">
-        <h4 class="fw-bold mb-3">Flexibilité pour les Professionnels</h4>
-        <p class="">
-          Les agences immobilières bénéficient d'une flexibilité sans précédent, pouvant choisir entre gérer elles-mêmes leurs annonces ou collaborer avec Louhsira pour une exposition et une vente optimisée.
-        </p>
-        <a href="{% url 'agence' %}" class="btn btn-primary mt-3">
-          Vendre
-        </a>
-      </div>
-
-    </div>
-  </div>
-</section>
-
-
-
-        <style>
-          .property-card {
-            transition: box-shadow 0.3s ease;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); /* ombre légère */
-          }
-        
-          .property-card:hover {
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15); /* ombre plus marquée au survol */
-          }
-
-          .why-choose-section {
-            background-color: #f8f9fa;
-          }
-          
-          .why-choose-section ul li {
-            font-size: 1rem;
-            line-height: 1.6;
-          }
-          
-          .object-fit-cover {
-            object-fit: cover;
-            height: 100%;
-          }
-          
-          @media (max-width: 768px) {
-            .why-choose-section h2 {
-              font-size: 1.5rem;
-              text-align: center;
-            }
-          
-            .why-choose-section ul {
-              padding-left: 1rem;
-            }
-          
-            .why-choose-section img {
-              max-height: 300px;
-            }
-          
-            .why-choose-section .btn {
-              display: block;
-              margin: 0 auto;
-            }
-          }
-
-          @media (max-width: 991px) {
-            #property-section {
-              display: none;
-            }
-          }
-          
-        </style>
-<section>
-  <div class="container">
-    <div class="row">
-      <h4 class="text-center mb-5 fw-bold">
-        Découvrez les derniers biens <span class="text-primary">à vendre</span> ou <span class="text-primary">à louer</span>
-      </h4>
-    
-      {% for house in get_property_vendors %}
-      <div class="col-md-4 mb-4">
-        <div class="card h-100 border-0 property-card">
-          <!-- Image -->
-          <div class="position-relative">
-            <img src="{{ house.pictures.all.first.picture.url }}" class="card-img-top" alt="{{ house.titre_annonce }}" style="height:220px;object-fit: cover;object-position: center;">
-            
-            <!-- Statut -->
-            {% if house.status == "à vendre" %}
-              <span class="badge bg-success position-absolute top-0 start-0 m-2  rounded-pill px-3 py-2" style="font-size: 0.75rem;">{{ house.status }}</span>
-            {% else %}
-              <span class="badge bg-warning position-absolute top-0 start-0 m-2  rounded-pill px-3 py-2" style="font-size: 0.75rem;">{{ house.status }}</span>
-            {% endif %}
-
-            {% if house.is_new %}
-              <span class="badge bg-gradient text-white shadow-sm d-flex align-items-center gap-1 position-absolute top-0 end-0 m-2 rounded-pill px-3 py-2" style="font-size: 0.75rem;"><i class="fa-solid fa-bolt fa-sm"></i> Nouveau</span>
-            {% endif %}
-  
-            <!-- Prix -->
-            <span class="badge bg-dark position-absolute bottom-0 end-0 m-2  rounded-pill px-3 py-2" style="font-size: 0.75rem;">
-              {{ house.prix_propriete|format_with_dot}} fcfa
-            </span>
+        <form class="finder rise rise-4" role="search" aria-label="Chercher un bien" action="{% url 'catalogue' %}" method="get">
+          <fieldset class="finder-tabs">
+            <legend class="sr-only">Type de transaction</legend>
+            {% for value, label in tabs %}
+              <label><input type="radio" name="transaction" value="{{ value }}" {% if forloop.first %}checked{% endif %}><span>{{ label }}</span></label>
+            {% endfor %}
+          </fieldset>
+          <div class="finder-row">
+            <label class="finder-field">
+              <span>{% icon "map_pin" 13 %}Quartier</span>
+              <select name="localite">
+                <option value="">Tous les quartiers</option>
+                {% for localite in localites %}<option value="{{ localite.pk }}">{{ localite.name }}</option>{% endfor %}
+              </select>
+            </label>
+            <label class="finder-field">
+              <span>{% icon "house" 13 %}Type de bien</span>
+              <select name="type">
+                <option value="">Tous les types</option>
+                {% for type in types %}<option value="{{ type.pk }}">{{ type.libele }}</option>{% endfor %}
+              </select>
+            </label>
+            <label class="finder-field">
+              <span>{% icon "wallet" 13 %}Budget max (FCFA)</span>
+              <input type="text" name="budget_max" inputmode="numeric" placeholder="500 000">
+            </label>
+            <button class="btn btn-cta btn-lg btn-go" type="submit">Voir les biens{% icon "arrow_right" 18 %}</button>
           </div>
-  
-          <!-- Infos de la card -->
-          <div class="card-body">
-            <h5 class="card-title fw-bold mb-2">{{ house.titre_annonce }}  <span class="text-muted fw-light">({{house.type_propriete}})</span></h5>
-            <!-- Localité et surface -->
-            <p class="mb-1 text-muted">
-              <i class="fa-solid fa-location-dot text-primary me-1"></i> {{ house.localite }}
-              &nbsp;|&nbsp;
-              <i class="fa-solid fa-maximize text-primary me-1"></i> {{ house.surface_habitable }} m²
-            </p>
+        </form>
 
-            <div class="mt-2">
-              {% for carac in house.caracteristique_speciale.all %}
-                <span class="badge bg-light text-dark border me-1 mb-1 rounded-pill px-3 py-2" style="font-size: 0.75rem;">
-                  <i class="fa-solid {{ carac.libele|icone_caracteristique }} text-success me-1"></i> {{ carac.libele }}
-                </span>
-              {% empty %}
-                <span class="text-muted">Aucune caractéristique renseignée</span>
-              {% endfor %}
-            </div>
-  
-
-  
-            <hr>
-  
-            <div class="d-flex justify-content-between align-items-center">
-              <small class="text-muted">
-                <i class="fa-solid fa-calendar-days text-primary me-1"></i>
-                {{ house.created_at|date:"d M Y" }}
-              </small>
-              <a href="{% url 'home-detail-index' house.id %}" class="text-primary fw-bold text-decoration-none">
-                Voir +
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    {% endfor %}
-  </div>
-  </div>
-  <!-- end of .container-->
-</section>
-     
-      <section class="about-trust-section py-5">
-        <div class="container">
-          <div class="row align-items-center">
-            <!-- Image à gauche -->
-            <div class="col-lg-6 mb-4 mb-lg-0">
-              <div class="card left-img-card h-100 border-0 shadow-sm overflow-hidden rounded-4">
-                <img src="{{ get_abouts.picture.url }}" class="w-70 h-70 object-fit-cover" alt="Confiance immobilière">
-              </div>
-            </div>
-      
-            <!-- Contenu à droite -->
-            <div class="col-lg-6">
-              <h1 class="fw-bold mb-4">Nous sommes les meilleurs dans <span class="text-primary">l'immobilier de confiance</span></h1>
-              <p class="mb-4">{{ get_abouts.description }}</p>
-      
-              <!-- Faits saillants -->
-              <div class="mb-4">
-                <div class="highlight-box mb-2 d-flex align-items-start gap-3">
-                  <i class="fa-solid fa-shield-halved text-primary fs-4"></i>
-                  <div>Transactions sécurisées & transparence garantie</div>
-                </div>
-                <div class="highlight-box mb-2 d-flex align-items-start gap-3">
-                  <i class="fa-solid fa-people-roof text-primary fs-4"></i>
-                  <div>Experts locaux à votre écoute</div>
-                </div>
-                <div class="highlight-box mb-4 d-flex align-items-start gap-3">
-                  <i class="fa-solid fa-house-circle-check text-primary fs-4"></i>
-                  <div>Sélection rigoureuse des biens</div>
-                </div>
-              </div>
-      
-              <!-- Bouton CTA -->
-              <a href="{% url 'contact' %}" class="btn btn-primary px-4 py-2 fw-bold">
-                Contactez-nous
-               
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-      
-
-
-<section class="pt-5 pb-5">
-  <div class="container">
-    <div class="row align-items-center">
-      
-      <!-- Texte -->
-      <div class="col-lg-6 mb-4 mb-lg-0">
-        <h2 class="fw-bold mb-4">Pourquoi choisir <span class="text-primary">Louhsira</span> ?</h2>
-        <div class="mb-3">
-          {{ get_why_chooses.description|safe }}
-        </div>
-
-
-        <ul class="list-unstyled">
-          <li class="mb-3 d-flex align-items-start">
-            <i class="fa-solid fa-check-circle text-success me-3 fa-lg mt-2"></i>
-            <div class="">Professionnalisme & transparence</div>
-          </li>
-          <li class="mb-3 d-flex align-items-start">
-            <i class="fa-solid fa-clock text-success me-3 fa-lg mt-2"></i>
-            <div>Disponibilité rapide et accompagnement</div>
-          </li>
-          <li class="mb-3 d-flex align-items-start">
-            <i class="fa-solid fa-thumbs-up text-success me-3 fa-lg mt-2"></i>
-            <div>Service de qualité et satisfaction garantie</div>
-          </li>
+        <ul class="hero-assure rise rise-4" aria-label="Ce que vous devez savoir">
+          <li>{% icon "circle_check" 16 %}Gratuit, sans inscription</li>
+          <li>{% icon "circle_check" 16 %}Aucun frais de visite</li>
+          <li>{% icon "circle_check" 16 %}Réponse directe de l’agence</li>
         </ul>
 
-        <a href="{% url 'contact' %}" class="btn btn-primary mt-3 px-4 py-2 fw-bold">Nous contacter</a>
+        {% if quartiers %}
+          <nav class="hero-chips rise rise-4" aria-label="Quartiers fréquents">
+            <span>Populaires</span>
+            {% for quartier in quartiers|slice:":4" %}
+              <a class="chip-link" href="{% url 'catalogue' %}?localite={{ quartier.pk }}">{{ quartier.name }}{% if quartier.total > 1 %}<b>{{ quartier.total }}</b>{% endif %}</a>
+            {% endfor %}
+          </nav>
+        {% endif %}
+
+        <p class="hero-help rise rise-4">
+          <a href="https://wa.me/{{ site.phone_digits }}?text={{ 'Bonjour LouhSira, je cherche un logement à Ouagadougou.'|urlencode }}" target="_blank" rel="noopener">{% icon "message_circle" 18 %}<span>Besoin d’aide pour choisir ? <u>Écrivez-nous sur WhatsApp</u></span></a>
+        </p>
       </div>
 
-      <!-- Image -->
-      <div class="col-lg-6">
-        <div class="rounded shadow overflow-hidden">
-          <img src="{{ get_why_chooses.picture.url }}" class="img-fluid w-100 h-100 object-fit-cover" alt="Pourquoi nous choisir">
+      {% if featured %}
+        <div class="hero-side hero-side-in">
+          <p class="hero-card-label">{% icon "sparkles" 15 %}Dernier bien vérifié</p>
+          <article class="hero-card card">
+            <div class="media">
+              <img src="{{ featured.cover.picture.url }}" alt="{{ featured.titre_annonce }}">
+              <div class="media-top">
+                <span class="pill pill-white">{% icon "shield_check" 14 %}Vérifié le {{ featured.verified_at|date:"j M Y" }}</span>
+                <button type="button" class="fav" data-fav="{{ featured.pk }}" aria-pressed="false" aria-label="Ajouter aux favoris">{% icon "heart" %}</button>
+              </div>
+              <div class="media-bottom">
+                <span class="pill pill-glass">{% icon "camera" 14 %}{{ featured.photos|length }} photo{{ featured.photos|length|pluralize }}</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="between">
+                <p class="price price-lg"><b>{{ featured.prix_propriete|fcfa }}</b><small>FCFA / mois</small></p>
+                <span class="pill pill-tint">{{ featured.type_propriete }}</span>
+              </div>
+              {% if featured.caution_mois or featured.avance_mois %}
+                <p class="small muted hero-caution">Caution {{ featured.caution_mois|default:0 }} mois, avance {{ featured.avance_mois|default:0 }} mois</p>
+              {% endif %}
+              <h2 class="card-title"><a href="{{ featured.get_absolute_url }}">{{ featured.titre_annonce }}</a></h2>
+              <p class="place">{% icon "map_pin" 15 %}{{ featured.lieu }}</p>
+              {% if featured.agency %}
+                <div class="byline"><span class="avatar" aria-hidden="true">{{ featured.agency.initials }}</span>
+                  <span><strong>{{ featured.agency.name }}</strong><br><span class="muted small">Agence partenaire{% if featured.agency.response_time %}, répond en {{ featured.agency.response_time }} en moyenne{% endif %}</span></span>
+                </div>
+              {% endif %}
+              <a class="btn btn-navy btn-block" href="{{ featured.get_absolute_url }}">Voir le bien{% icon "arrow_right" 18 %}</a>
+            </div>
+          </article>
         </div>
-      </div>
-
+      {% endif %}
     </div>
   </div>
 </section>
 
+<section class="guarantees" aria-label="Nos garanties">
+  <ul class="wrap">
+    <li><span class="icon-box">{% icon "shield_check" 20 %}</span><span><strong>Biens visités sur place</strong><small>Avant d’obtenir le badge Vérifié</small></span></li>
+    <li><span class="icon-box">{% icon "badge_check" 20 %}</span><span><strong>Agences identifiées</strong><small>RCCM et mandat du propriétaire contrôlés</small></span></li>
+    <li><span class="icon-box">{% icon "hand_coins" 20 %}</span><span><strong>Aucun frais de visite</strong><small>Vous ne payez rien pour visiter un bien</small></span></li>
+    <li><span class="icon-box">{% icon "message_circle" 20 %}</span><span><strong>Contact direct</strong><small>L’agence vous répond sur WhatsApp</small></span></li>
+  </ul>
+</section>
 
-  <!-- email subscribe -->
-{% include "app/includes/_partenaire.html" %}
+{% if quartiers %}
+  <section class="wrap section" style="padding-bottom:40px" aria-labelledby="titre-quartiers">
+    <div class="section-head">
+      <div>
+        <h2 class="h-2" id="titre-quartiers">Où voulez-vous habiter ?</h2>
+        <p>Les quartiers qui comptent le plus de biens disponibles en ce moment.</p>
+      </div>
+      <a class="link-more" href="{% url 'catalogue' %}">Tous les biens{% icon "chevron_right" %}</a>
+    </div>
+    <ul class="districts">
+      {% for quartier in quartiers %}
+        <li><a href="{% url 'catalogue' %}?localite={{ quartier.pk }}"><b>{{ quartier.name }}</b><small>{{ quartier.total }}</small></a></li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
 
-{% include "app/includes/_email_sub.html" %}
+<section class="wrap section" style="padding-top:48px" aria-labelledby="titre-annonces" id="annonces">
+  <div class="section-head">
+    <div>
+      <h2 class="h-2" id="titre-annonces">Dernières annonces</h2>
+      <p>Publiées par LouhSira et ses agences partenaires.</p>
+    </div>
+    <div class="row-wrap">
+      <nav class="segmented" aria-label="Transaction">
+        {% for value, label in tabs %}
+          <a href="?voir={{ value }}#annonces" {% if tab == value %}aria-current="true"{% endif %}>{% if value == "louer" %}Location{% elif value == "acheter" %}Vente{% else %}Terrains{% endif %}</a>
+        {% endfor %}
+      </nav>
+      <a class="btn btn-line" href="{% url 'catalogue' %}?transaction={{ tab }}">Tout voir</a>
+    </div>
+  </div>
+  {% if listings %}
+    <div class="grid-cards">
+      {% for item in listings %}{% include "app/includes/_card.html" %}{% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <span class="icon-box">{% icon "house" 22 %}</span>
+      <h3 class="h-3">Pas encore d’annonce dans cette catégorie</h3>
+      <p>Créez une alerte : nous vous prévenons sur WhatsApp dès qu’un bien est publié.</p>
+      <a class="btn btn-cta" href="{% url 'alertes' %}">Créer mon alerte</a>
+    </div>
+  {% endif %}
+</section>
 
-  <!-- Modal -->
-{% include "app/includes/_modal_owner.html" %}
+<section class="band-dark section" id="verification" aria-labelledby="titre-verif">
+  <div class="wrap split split-top">
+    <div class="col-a narrow">
+      <h2 class="h-1" id="titre-verif">Le badge « Vérifié » se mérite par une visite</h2>
+      <p class="lead">Sur les groupes de réseaux sociaux, n’importe qui peut publier n’importe quoi. Sur LouhSira, un bien vérifié a été vu par quelqu’un de notre équipe et son agence a été identifiée.</p>
+      <p class="row-wrap" style="color:var(--lilac-dim)">{% icon "flag" 16 %}Un doute sur une annonce ? <a class="strong" style="color:#fff" href="{% url 'contact' %}?sujet=Signalement%20d%E2%80%99une%20annonce">Signalez-la</a></p>
+    </div>
+    <ol class="timeline col-b">
+      <li><div class="rail" aria-hidden="true"><span class="num">1</span><span class="line"></span></div><div class="step"><h3>L’agence enregistre le bien</h3><p>Photos, prix, localisation et mandat du propriétaire, depuis son espace LouhSira.</p></div></li>
+      <li><div class="rail" aria-hidden="true"><span class="num">2</span><span class="line"></span></div><div class="step"><h3>Notre équipe le vérifie</h3><p>Visite sur place, contrôle du mandat et du prix, confrontation avec les photos.</p></div></li>
+      <li><div class="rail" aria-hidden="true"><span class="num">3</span><span class="line"></span></div><div class="step"><h3>L’annonce est publiée</h3><p>Avec la date de vérification affichée sur la fiche.</p></div></li>
+      <li><div class="rail" aria-hidden="true"><span class="num">4</span><span class="line"></span></div><div class="step"><h3>Vous contactez l’agence</h3><p>Directement, sur WhatsApp ou par téléphone. Votre demande est horodatée.</p></div></li>
+    </ol>
+  </div>
+</section>
 
-{% include "app/includes/_modal_search.html" %}
+<section class="wrap section" style="padding-bottom:56px" aria-labelledby="titre-alertes">
+  <div class="panel split">
+    <div class="col-a">
+      <span class="icon-box icon-box-cta">{% icon "bell_ring" 24 %}</span>
+      <h2 class="h-2" id="titre-alertes">Soyez le premier sur les nouveaux biens</h2>
+      <p class="lead">Choisissez votre quartier et votre budget. Nous vous envoyons les nouvelles annonces sur WhatsApp, dès leur publication.</p>
+      <p class="small muted strong">Gratuit. Vous arrêtez quand vous voulez en répondant STOP.</p>
+    </div>
+    <div class="col-b" style="max-width:540px">
+      {% include "app/includes/_alert_form.html" with form=alert_form %}
+    </div>
+  </div>
+</section>
 
+<section class="wrap section" style="padding-top:24px" aria-labelledby="titre-agences">
+  <div class="cta-agency">
+    <svg class="hero-shape" viewBox="0 0 760 420" width="760" height="420" aria-hidden="true" style="top:0;bottom:auto;max-width:55%"><path d="M0 420 L760 -18.8 L760 151.2 L294.4 420 Z"></path></svg>
+    <div class="split">
+      <div class="col-a">
+        <h2 class="h-2" id="titre-agences">Vous êtes une agence immobilière ?</h2>
+        <p>Publiez vos biens gratuitement et gérez loyers, locataires et quittances dans un seul outil. Vous ne payez qu’une commission sur les transactions conclues.</p>
+        <div class="row-wrap">
+          <a class="btn btn-cta btn-lg" href="{% url 'agence' %}">Devenir agence partenaire</a>
+          <a class="btn btn-ghost-dark btn-lg" href="{% url 'agence-tableau' %}">Accéder à l’espace agence</a>
+        </div>
+      </div>
+      <ul class="feature-list" style="flex:0 1 360px" aria-label="Ce que l’espace agence suit pour vous">
+        <li><span class="icon-box icon-box-dark">{% icon "inbox" %}</span><span><strong>Vos demandes</strong><small>reçues depuis la marketplace, horodatées</small></span></li>
+        <li><span class="icon-box icon-box-dark">{% icon "wallet" %}</span><span><strong>Vos loyers</strong><small>payés, partiels ou impayés, mois par mois</small></span></li>
+        <li><span class="icon-box icon-box-dark">{% icon "receipt" %}</span><span><strong>Vos quittances</strong><small>prêtes à envoyer sur WhatsApp</small></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+{% if partenaires %}
+  <section class="wrap section-tight" aria-labelledby="titre-partenaires">
+    <h2 class="h-3" id="titre-partenaires" style="text-align:center;margin-bottom:24px">Ils nous font confiance</h2>
+    <ul class="partners">
+      {% for partenaire in partenaires %}
+        {% if partenaire.picture %}<li><img src="{{ partenaire.picture.url }}" alt="{{ partenaire.nom }}" loading="lazy"></li>{% endif %}
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
 {% endblock %}
-

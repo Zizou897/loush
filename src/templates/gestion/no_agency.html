@@ -1,0 +1,21 @@
+{% extends "app/base/base.html" %}
+{% load custom_tags %}
+
+{% block content %}
+<section class="wrap page-body">
+  <div class="empty">
+    <span class="icon-box">{% icon "lock" 22 %}</span>
+    {% if suspended %}
+      <h1 class="h-3">Le compte de votre agence est suspendu</h1>
+      <p>Vos annonces ne sont plus visibles. Contactez LouhSira pour connaître la marche à suivre.</p>
+    {% else %}
+      <h1 class="h-3">Ce compte n’est rattaché à aucune agence</h1>
+      <p>Contactez LouhSira pour activer votre espace, ou connectez-vous avec un autre compte.</p>
+    {% endif %}
+    <div class="row-wrap">
+      <a class="btn btn-line" href="{% url 'contact' %}">Contacter LouhSira</a>
+      <form method="post" action="{% url 'agence-deconnexion' %}">{% csrf_token %}<button class="btn btn-cta" type="submit">Changer de compte</button></form>
+    </div>
+  </div>
+</section>
+{% endblock %}

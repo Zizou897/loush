@@ -1,148 +1,37 @@
 {% extends "app/base/base.html" %}
-{% load static %}
+{% load custom_tags %}
+
 {% block content %}
-
-<section class="bg-light py-6" >
-    <div class="container">
-      <div class="row justify-content-center">
-        <div class="col-lg-10 bg-white p-5 rounded-4">
-  
-          <!-- En-tête de section -->
-          <div class="text-center mb-5">
-            <h1 class="fw-bold text-color mb-2">🔍 Trouvez la maison de vos rêves</h1>
-            <p class="text-muted">Remplissez le formulaire ci-dessous pour que nous puissions vous aider à trouver le bien idéal selon vos critères.</p>
-          </div>
-  
-          <!-- Formulaire -->
-          <form id="home_asking" class="row g-4" enctype="multipart/form-data">
-  
-            <!-- Bloc : Informations personnelles -->
-            <div class="col-12">
-              <h4 class="text-color fw-bold mb-3 border-bottom pb-2">👤 Vos informations</h4>
-            </div>
-            <div class="col-md-4">
-              <input type="text" class="form-control" placeholder="Nom & Prénom *" v-model="name">
-            </div>
-            <div class="col-md-4">
-              <input type="text" class="form-control" placeholder="Téléphone *" v-model="phone">
-            </div>
-            <div class="col-md-4">
-              <input type="email" class="form-control" placeholder="Adresse e-mail *" v-model="email">
-            </div>
-  
-            <!-- Bloc : Préférences propriété -->
-            <div class="col-12 mt-4">
-              <h4 class="text-color fw-bold mb-3 border-bottom pb-2">🏠 Préférences de propriété</h4>
-            </div>
-            <div class="col-md-3">
-              <select class="form-select" v-model="type_propriete_rechercher">
-                <option value="" selected hidden>Type de propriété</option>
-                {% for type in get_type_proprietes %}
-                  <option>{{ type.libele }}</option>
-                {% endfor %}
-              </select>
-            </div>
-            <div class="col-md-3">
-              <select class="form-select" v-model="achat_or_location">
-                <option value="" selected hidden>Achat ou Location</option>
-                <option>Achat</option>
-                <option>Location</option>
-              </select>
-            </div>
-            <div class="col-md-3">
-              <input type="text" class="form-control " placeholder="Budget *" v-model="budjet">
-            </div>
-            <div class="col-md-3">
-              <select class="form-select form-select-lg" v-model="nbr_chambre">
-                <option value="" selected hidden>Nombre de chambres</option>
-                <option>1 chambre</option>
-                <option>2 chambres</option>
-                <option>3 chambres</option>
-                <option>4 chambres</option>
-                <option>5 chambres</option>
-              </select>
-            </div>
-            <div class="col-md-3">
-              <select class="form-select form-select-lg" v-model="nbr_salle_bain">
-                <option value="" selected hidden>Salles de bain</option>
-                <option>1 salle de bain</option>
-                <option>2 salles de bain</option>
-                <option>3 salles de bain</option>
-                <option>4 salles de bain</option>
-              </select>
-            </div>
-            <div class="col-md-3">
-              <input type="text" class="form-control " placeholder="Surface habitable" v-model="surface_habitable">
-            </div>
-            
-            <div class="col-md-3">
-              <multiselect
-              v-model="select_features_local"
-              :options="all_features_local"
-              :multiple="true"
-              :preserve-search="true"
-              :select-label="'sélectionner'"
-              :selected-label="'Sélectionné'"
-              :deselect-label="'Supprimer'"
-              filter
-              placeholder="Les Localités"
-              
-              class="w-100"
-            > </multiselect>
-            </div>
-            <div class="col-md-3">
-              {% comment %} <select class="form-select form-select-lg" v-model="localisation_souhaite">
-                <option value="" selected hidden>Localisation souhaitée</option>
-                {% for locale in get_localites %}
-                <option>{{ locale.name }}</option>
-                {% endfor %}
-              </select> {% endcomment %}
-
-              <multiselect
-              v-model="select_features"
-              :options="all_features"
-              :multiple="true"
-              :preserve-search="true"
-              :select-label="'sélectionner'"
-              :selected-label="'Sélectionné'"
-              :deselect-label="'Supprimer'"
-              filter
-              placeholder="Les caractéristiques"
-              
-              class="w-100"
-            > </multiselect>
-            </div>
-            <!-- Bloc : Autres préférences -->
-            <div class="col-12 mt-4">
-              <h4 class="text-color fw-bold mb-3 border-bottom pb-2">📝 Autres préférences</h4>
-            </div>
-            <div class="col-md-6">
-              <input type="date" class="form-control " v-model="date_demenag_souhaite">
-            </div>
-            <div class="col-md-6">
-              <textarea class="form-control " placeholder="Commentaires supplémentaires..." rows="3" v-model="comments_souhaite"></textarea>
-            </div>
-  
-            <!-- Bouton d'envoi -->
-            <div class="col-12 text-center mt-4">
-              <button type="submit" @click.prevent="sendData()" class="btn btn-primary px-4 py-2 fw-bold text-color">
-                🔎 Faire votre demande
-              </button>
-              <p class="text-muted mt-2" style="font-size: 0.9rem;">Nous vous recontacterons rapidement avec des suggestions adaptées à votre besoin.</p>
-            </div>
-          </form>
-        </div>
+<section class="page-head">
+  <div class="wrap">
+    <h1 class="h-1">Confiez-nous votre recherche</h1>
+    <p>Dites-nous ce que vous cherchez : nous vous proposons des biens adaptés.</p>
+  </div>
+</section>
+<section class="wrap page-body form-page">
+  <form class="form" method="post" style="gap:28px">
+    {% csrf_token %}
+    <fieldset class="form">
+      <legend class="h-3" style="margin-bottom:16px">Vos coordonnées</legend>
+      <div class="fields">
+        {% include "app/includes/_field.html" with field=form.name %}
+        {% include "app/includes/_field.html" with field=form.phone %}
+        {% include "app/includes/_field.html" with field=form.email %}
       </div>
-    </div>
-  </section>
-  
-
-
-<script>
-    $(document).ready(function() {
-      $('.datepicker').datepicker();
-    });
-
-</script>
+    </fieldset>
+    <fieldset class="form">
+      <legend class="h-3" style="margin-bottom:16px">Le bien recherché</legend>
+      <div class="fields">
+        {% include "app/includes/_field.html" with field=form.achat_or_location %}
+        {% include "app/includes/_field.html" with field=form.type_propriete_rechercher %}
+        {% include "app/includes/_field.html" with field=form.localisation_souhaite %}
+        {% include "app/includes/_field.html" with field=form.nbr_chambre %}
+        {% include "app/includes/_field.html" with field=form.surface_habitable %}
+        {% include "app/includes/_field.html" with field=form.comments_souhaite wide=True %}
+      </div>
+    </fieldset>
+    {% if form.errors %}<div class="alert-box alert-box-error" role="alert">Vérifiez les champs signalés.</div>{% endif %}
+    <div><button class="btn btn-cta btn-lg" type="submit">{% icon "search" %}Envoyer ma recherche</button></div>
+  </form>
+</section>
 {% endblock %}
-

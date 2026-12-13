@@ -1,0 +1,178 @@
+{% extends "gestion/base.html" %}
+{% load static custom_tags %}
+
+{% block title %}{% if listing_pk %}Modifier un bien{% else %}Ajouter un bien{% endif %}{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Fil d’Ariane">
+  <a href="{% url 'agence-biens' %}">Biens</a>{% icon "chevron_right" 14 %}
+  <span aria-current="page">{% if listing_pk %}{{ form.instance.reference }}{% else %}Nouveau bien{% endif %}</span>
+</nav>
+<div class="title-row">
+  <div>
+    <h1>{% if listing_pk %}Modifier le bien{% else %}Ajouter un bien{% endif %}</h1>
+    <p>{% if online %}En ligne. Modifier le titre, le prix, le lieu, les surfaces ou les photos retire l’annonce jusqu’à une nouvelle validation par LouhSira.{% elif stored.moderation == "validation" %}En cours de validation par l’équipe LouhSira.{% else %}Enregistrez en brouillon, puis envoyez pour validation.{% endif %}</p>
+  </div>
+  <div class="row-wrap">
+    <button class="btn btn-line" type="submit" form="form-bien" name="action" value="brouillon">{% if online %}Enregistrer{% else %}Enregistrer le brouillon{% endif %}</button>
+    {% if not online %}<button class="btn btn-cta" type="submit" form="form-bien" name="action" value="envoyer">{% icon "send" %}Envoyer pour vérification</button>{% endif %}
+  </div>
+</div>
+
+{% if stored.moderation == "corrections" or stored.moderation == "refusee" or stored.moderation == "retiree" and stored.moderation_note %}
+  <div class="alert-box {% if stored.moderation == 'refusee' %}alert-box-error{% endif %}" role="alert">
+    {% icon "circle_alert" 20 %}
+    <p style="flex:1"><strong>{{ stored.get_moderation_display }}{% if stored.moderation_reason %} : {{ stored.moderation_reason }}{% endif %}</strong><br>{{ stored.moderation_note|linebreaksbr }}</p>
+  </div>
+{% endif %}
+
+{% if form.errors %}
+  <div class="alert-box alert-box-error" role="alert">
+    {% icon "circle_alert" 20 %}<span>Le bien n’a pas été enregistré. Vérifiez les champs signalés{% if form.files %} et rejoignez les fichiers{% endif %}.</span>
+  </div>
+{% endif %}
+
+<div class="cols cols-top" style="gap:24px">
+  <form id="form-bien" class="form-main" method="post" enctype="multipart/form-data"
+        data-existing="{{ existing_photos|length }}" data-min="{{ min_photos }}" data-mandate="{% if has_mandate %}1{% else %}0{% endif %}">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <fieldset class="step">
+      <legend><span class="step-num" aria-hidden="true">1</span><span><strong>Le bien</strong><small>Ce que les chercheurs verront en premier</small></span></legend>
+      <div class="row-wrap" style="gap:20px 32px">
+        <fieldset class="field">
+          <legend>Transaction</legend>
+          <div class="segmented">{% for radio in form.status %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+        </fieldset>
+        <fieldset class="field">
+          <legend>État du bien</legend>
+          <div class="segmented">{% for radio in form.etat %}{% if radio.data.value %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endif %}{% endfor %}</div>
+        </fieldset>
+      </div>
+      <fieldset class="field">
+        <legend>Type de bien</legend>
+        <div class="chips type-choices">{% for radio in form.type_propriete %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+        {% for error in form.type_propriete.errors %}<span class="error">{{ error }}</span>{% endfor %}
+      </fieldset>
+      {% include "app/includes/_field.html" with field=form.titre_annonce %}
+      <div class="fields" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+        {% include "app/includes/_field.html" with field=form.nbre_chambre %}
+        {% include "app/includes/_field.html" with field=form.nbre_salle_bain %}
+        {% include "app/includes/_field.html" with field=form.surface_parcelle %}
+        {% include "app/includes/_field.html" with field=form.surface_habitable %}
+      </div>
+      {% include "app/includes/_field.html" with field=form.description_text %}
+      <fieldset class="field">
+        <legend>Équipements</legend>
+        <div class="checks checks-scroll">{% for box in form.caracteristique_speciale %}<label class="check">{{ box.tag }}{{ box.choice_label }}</label>{% empty %}<span class="muted">Aucun équipement enregistré.</span>{% endfor %}</div>
+      </fieldset>
+    </fieldset>
+
+    <fieldset class="step">
+      <legend><span class="step-num" aria-hidden="true">2</span><span><strong>Localisation</strong><small>Le quartier est public, le repère reste privé</small></span></legend>
+      <div class="fields">
+        {% include "app/includes/_field.html" with field=form.localite %}
+        {% include "app/includes/_field.html" with field=form.zone %}
+        {% include "app/includes/_field.html" with field=form.repere wide=True %}
+        {% include "app/includes/_field.html" with field=form.latitude %}
+        {% include "app/includes/_field.html" with field=form.longitude %}
+      </div>
+      <div class="row-wrap">
+        <button type="button" class="btn btn-tint btn-sm" data-locate>{% icon "locate_fixed" 16 %}Utiliser ma position actuelle</button>
+        <span class="small muted" data-locate-status role="status"></span>
+      </div>
+    </fieldset>
+
+    <fieldset class="step">
+      <legend><span class="step-num" aria-hidden="true">3</span><span><strong>Prix et conditions</strong></span></legend>
+      <div class="fields">
+        {% include "app/includes/_field.html" with field=form.prix_propriete %}
+        {% include "app/includes/_field.html" with field=form.caution_mois %}
+        {% include "app/includes/_field.html" with field=form.avance_mois %}
+        {% include "app/includes/_field.html" with field=form.commission_mois %}
+        {% include "app/includes/_field.html" with field=form.proprietaire %}
+        {% include "app/includes/_field.html" with field=form.new_owner %}
+        {% include "app/includes/_field.html" with field=form.agent %}
+      </div>
+    </fieldset>
+
+    <fieldset class="step">
+      <legend><span class="step-num" aria-hidden="true">4</span><span><strong>Photos et vidéo</strong><small>Au moins {{ min_photos }} photos pour envoyer le bien</small></span></legend>
+      {% if existing_photos %}<ul class="photo-grid">
+        {% for photo in existing_photos %}
+          <li>
+            <img src="{{ photo.picture.url }}" alt="Photo {{ forloop.counter }}">
+            {% if forloop.first %}<span class="main-tag">Principale</span>{% endif %}
+            <label><input type="checkbox" name="remove_photo" value="{{ photo.pk }}">Retirer</label>
+          </li>
+        {% endfor %}
+      </ul>{% endif %}
+      <ul class="photo-grid" data-previews></ul>
+      <div class="field">
+        <label for="{{ form.photos.id_for_label }}">{{ form.photos.label }}</label>
+        {{ form.photos }}
+        {% for error in form.photos.errors %}<span class="error">{{ error }}</span>{% endfor %}
+        <span class="help">JPG, PNG ou WebP, 10 Mo maximum par photo.</span>
+      </div>
+      {% include "app/includes/_field.html" with field=form.video_url %}
+    </fieldset>
+
+    <fieldset class="step">
+      <legend><span class="step-num" aria-hidden="true">5</span><span><strong>Mandat et pièces</strong><small>Documents privés, vus uniquement par votre agence et l’équipe LouhSira</small></span></legend>
+      <div class="dropzone">
+        <span class="icon-box">{% icon "file_up" 22 %}</span>
+        <div><strong>Mandat signé (PDF)</strong><small>10 Mo maximum{% if has_mandate %}. Un mandat est déjà enregistré : <a href="{% url 'agence-bien-mandat' listing_pk %}">télécharger</a>{% endif %}</small></div>
+        {{ form.mandat }}
+      </div>
+      {% for error in form.mandat.errors %}<span class="error">{{ error }}</span>{% endfor %}
+      <div class="fields">
+        {% include "app/includes/_field.html" with field=form.mandat_debut %}
+        {% include "app/includes/_field.html" with field=form.mandat_fin %}
+      </div>
+      <div class="fields">
+        <div class="field">
+          <label for="{{ form.doc_propriete.id_for_label }}">Pièce de propriété (PDF){% if stored.doc_propriete %} : déjà jointe{% endif %}</label>
+          {{ form.doc_propriete }}
+          {% for error in form.doc_propriete.errors %}<span class="error">{{ error }}</span>{% endfor %}
+          <span class="help">PUH, titre foncier… obligatoire pour envoyer.</span>
+        </div>
+        <div class="field">
+          <label for="{{ form.doc_identite.id_for_label }}">Pièce d’identité du propriétaire (PDF){% if stored.doc_identite %} : déjà jointe{% endif %}</label>
+          {{ form.doc_identite }}
+          {% for error in form.doc_identite.errors %}<span class="error">{{ error }}</span>{% endfor %}
+          <span class="help">Facultatif.</span>
+        </div>
+      </div>
+    </fieldset>
+  </form>
+
+  <aside class="form-side" aria-label="Aperçu et progression">
+    <h2 class="strong" style="font-size:14px">Aperçu sur LouhSira</h2>
+    <article class="card">
+      <div class="media" data-preview-media>
+        {% if existing_photos %}<img src="{{ existing_photos.0.picture.url }}" alt="">{% else %}<span class="media-empty">{% icon "image" 24 %}Photo principale</span>{% endif %}
+      </div>
+      <div class="card-body">
+        <p class="price"><b data-preview-price>—</b><small data-preview-period>FCFA / mois</small></p>
+        <h3 class="card-title" data-preview-title>Titre de l’annonce</h3>
+        <p class="place">{% icon "map_pin" 14 %}<span data-preview-place></span></p>
+      </div>
+    </article>
+    <section class="box box-pad" aria-labelledby="titre-progression">
+      <h2 id="titre-progression" data-progress-label>Progression</h2>
+      <span class="progress-bar" aria-hidden="true"><i data-progress-bar></i></span>
+      <ul class="progress-list">
+        <li data-step="bien">Type, titre et surfaces</li>
+        <li data-step="lieu">Quartier</li>
+        <li data-step="prix">Prix et conditions</li>
+        <li data-step="photos"><span>{{ min_photos }} photos minimum (<span data-photo-count>{{ existing_photos|length }}</span>)</span></li>
+        <li data-step="mandat">Mandat du propriétaire (PDF)</li>
+      </ul>
+    </section>
+    <p class="promo" style="background:var(--tint)">{% icon "shield_check" %}<span style="flex:1" class="small">Après envoi, notre équipe visite le bien avant de le publier.</span></p>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'app/assets/js/bien.js' %}" defer></script>{% endblock %}

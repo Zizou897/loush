@@ -1,0 +1,26 @@
+{% extends "gestion/base.html" %}
+{% load custom_tags %}
+
+{% block title %}{{ payment.receipt_number }}{% endblock %}
+
+{% block content %}
+<nav class="crumbs no-print" aria-label="Fil d’Ariane">
+  <a href="{% url 'agence-paiements' %}?mois={{ payment.period|date:'Y-m' }}">Paiements</a>{% icon "chevron_right" 14 %}
+  <span aria-current="page">{{ payment.receipt_number }}</span>
+</nav>
+<div class="receipt-page stack">
+  {% include "gestion/_receipt.html" %}
+  {% if payment.sent_at %}<p class="row-wrap small strong good no-print" style="gap:8px">{% icon "circle_check" 16 %}Envoyée sur WhatsApp le {{ payment.sent_at|date:"j M à H:i" }}</p>{% endif %}
+  <div class="row-wrap no-print">
+    <form method="post" action="{% url 'agence-quittance-envoyer' payment.pk %}" target="_blank">
+      {% csrf_token %}
+      <button class="btn btn-wa" type="submit">{% icon "message_circle" %}Envoyer sur WhatsApp</button>
+    </form>
+    <button class="btn btn-line" type="button" data-print>{% icon "printer" %}Imprimer ou enregistrer en PDF</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>document.querySelector("[data-print]").addEventListener("click", function () { window.print(); });</script>
+{% endblock %}

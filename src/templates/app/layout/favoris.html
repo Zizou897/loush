@@ -1,0 +1,21 @@
+{% extends "app/base/base.html" %}
+{% load custom_tags %}
+
+{% block content %}
+<section class="wrap page-body stack-lg" data-favorites-page>
+  <div class="stack" style="gap:8px">
+    <h1 class="h-1">Mes favoris</h1>
+    <p class="lead">Les biens que vous avez enregistrés sur cet appareil.</p>
+  </div>
+  {% if listings %}
+    <div class="grid-cards">{% for item in listings %}{% include "app/includes/_card.html" %}{% endfor %}</div>
+  {% else %}
+    <div class="empty">
+      <span class="icon-box">{% icon "heart" 22 %}</span>
+      <h2 class="h-3">Aucun favori pour le moment</h2>
+      <p>Touchez le cœur sur une annonce pour la retrouver ici.</p>
+      <a class="btn btn-cta" href="{% url 'catalogue' %}">Parcourir les biens</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

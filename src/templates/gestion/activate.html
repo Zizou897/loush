@@ -1,0 +1,68 @@
+{% extends "gestion/access_base.html" %}
+{% load custom_tags %}
+
+{% block meta %}
+  {# « same-origin » et non « no-referrer » : sinon le navigateur envoie Origin: null et le CSRF rejette #}
+  <meta name="referrer" content="same-origin">
+{% endblock %}
+
+{% block title %}Activer votre espace agence{% endblock %}
+
+{% block pitch %}
+  <p class="access-eyebrow rise rise-2">Bienvenue chez LouhSira</p>
+  <h2 class="rise rise-2">Votre agence est validée.</h2>
+  <p class="rise rise-3">Choisissez votre mot de passe pour accéder à votre espace.</p>
+{% endblock %}
+
+{% block panel %}
+  {% if validlink %}
+    <div>
+      <h1>Choisissez votre mot de passe</h1>
+      <p class="muted">Votre compte a été validé par LouhSira.</p>
+    </div>
+
+    <p class="access-identity">
+      <span class="icon-box">{% icon "user_round" 20 %}</span>
+      <span>Votre identifiant de connexion<strong>{{ form.user.username }}</strong>{% if form.user.agency_member %}<small>{{ form.user.agency_member.agency.name }}</small>{% endif %}</span>
+    </p>
+
+    <form class="access-form" method="post" data-access-form>
+      {% csrf_token %}
+      {% for error in form.non_field_errors %}<div class="alert-box alert-box-error" role="alert">{% icon "circle_alert" 18 %}<span>{{ error }}</span></div>{% endfor %}
+
+      <div class="field">
+        <label class="field-label" for="id_new_password1">Mot de passe</label>
+        <div class="access-input">
+          {% icon "lock" 18 %}
+          <input id="id_new_password1" type="password" name="new_password1" autocomplete="new-password" required autofocus aria-describedby="aide-mdp{% if form.new_password1.errors %} erreur-mdp1{% endif %}"{% if form.new_password1.errors %} aria-invalid="true"{% endif %}>
+          <button class="access-reveal" type="button" data-reveal aria-pressed="false" aria-label="Afficher le mot de passe">{% icon "eye" 18 %}{% icon "eye_off" 18 %}</button>
+        </div>
+        {% if form.new_password1.errors %}<div class="access-error" id="erreur-mdp1" role="alert">{% icon "circle_alert" 16 %}<span>{% for error in form.new_password1.errors %}{{ error }} {% endfor %}</span></div>{% endif %}
+        <p class="access-help" id="aide-mdp">8 caractères minimum, pas uniquement des chiffres.</p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="id_new_password2">Confirmer le mot de passe</label>
+        <div class="access-input">
+          {% icon "lock" 18 %}
+          <input id="id_new_password2" type="password" name="new_password2" autocomplete="new-password" required aria-describedby="erreur-mdp2"{% if form.new_password2.errors %} aria-invalid="true"{% endif %}>
+          <button class="access-reveal" type="button" data-reveal aria-pressed="false" aria-label="Afficher le mot de passe">{% icon "eye" 18 %}{% icon "eye_off" 18 %}</button>
+        </div>
+        <div class="access-error" id="erreur-mdp2" role="alert" data-match-error{% if not form.new_password2.errors %} hidden{% endif %}>{% icon "circle_alert" 16 %}<span>{% if form.new_password2.errors %}{% for error in form.new_password2.errors %}{{ error }} {% endfor %}{% else %}Les deux mots de passe ne sont pas identiques.{% endif %}</span></div>
+      </div>
+
+      <button class="btn btn-cta btn-lg btn-block" type="submit" data-busy="Activation en cours…">Activer mon espace</button>
+    </form>
+  {% else %}
+    <span class="icon-box icon-box-cta">{% icon "clock" 22 %}</span>
+    <div>
+      <h1>Ce lien n’est plus valable</h1>
+      <p class="muted">Il a expiré ou il a déjà servi. Demandez-en un nouveau à votre conseiller LouhSira.</p>
+    </div>
+    <div class="access-form">
+      <a class="btn btn-wa btn-lg btn-block" href="https://wa.me/{{ site.phone_digits }}?text={{ 'Bonjour LouhSira, mon lien d’activation ne fonctionne plus.'|urlencode }}" target="_blank" rel="noopener">{% icon "message_circle" 20 %}Écrire à LouhSira sur WhatsApp</a>
+      <a class="btn btn-line btn-block" href="mailto:{{ site.email }}?subject={{ 'Lien d’activation, espace agence'|urlencode }}">{% icon "mail" 18 %}Envoyer un e-mail</a>
+    </div>
+    <a class="access-back" href="{% url 'agence-connexion' %}">Déjà activé ? Aller à la connexion{% icon "arrow_right" 16 %}</a>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,47 @@
+{% load static custom_tags %}
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-cols">
+      <div class="foot-about">
+        <a class="brand" href="{% url 'welcome' %}"><img src="{% static 'app/assets/img/logo-clair.svg' %}" alt=""><span>LouhSira</span></a>
+        <p>L’immobilier au Burkina, enfin simple et fiable.</p>
+        <address>
+          <a class="strong" href="tel:+{{ site.phone_digits }}">{{ site.phone }}</a>
+          <a href="mailto:{{ site.email }}">{{ site.email }}</a>
+          <span>{{ site.address }}</span>
+        </address>
+        {% if site.socials %}
+          <div class="row-wrap">
+            {% for social in site.socials %}<a href="{{ social.link }}" target="_blank" rel="noopener">{{ social.name }}</a>{% endfor %}
+          </div>
+        {% endif %}
+      </div>
+      <nav class="foot-col" aria-label="Chercher">
+        <strong>Chercher</strong>
+        <a href="{% url 'catalogue' %}?transaction=louer">Louer</a>
+        <a href="{% url 'catalogue' %}?transaction=acheter">Acheter</a>
+        <a href="{% url 'catalogue' %}?transaction=terrains">Terrains</a>
+        <a href="{% url 'alertes' %}">Alertes WhatsApp</a>
+        <a href="{% url 'home-searcher' %}">Confier ma recherche</a>
+      </nav>
+      <nav class="foot-col" aria-label="Agences et propriétaires">
+        <strong>Agences et propriétaires</strong>
+        <a href="{% url 'agence' %}">Devenir partenaire</a>
+        <a href="{% url 'agence-tableau' %}">Espace agence</a>
+        <a href="{% url 'agence' %}#tarifs">Tarifs</a>
+        <a href="{% url 'owner-page' %}">Confier mon bien</a>
+      </nav>
+      <nav class="foot-col" aria-label="LouhSira">
+        <strong>LouhSira</strong>
+        <a href="{% url 'welcome' %}#verification">Notre vérification</a>
+        <a href="{% url 'about' %}">À propos</a>
+        <a href="{% url 'contact' %}">Contact</a>
+        <a href="{% url 'contact' %}?sujet=Signalement%20d%E2%80%99une%20annonce">Signaler une annonce</a>
+      </nav>
+    </div>
+    <div class="foot-bottom">
+      <span>© {% now "Y" %} LouhSira. Tous droits réservés.</span>
+      <a href="{% url 'condition-generale-utilisation' %}">Conditions d’utilisation</a>
+    </div>
+  </div>
+</footer>

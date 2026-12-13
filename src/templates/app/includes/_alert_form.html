@@ -1,0 +1,12 @@
+{% load custom_tags %}
+<form class="panel-form form" method="post" action="{% url 'alertes' %}">
+  {% csrf_token %}
+  <div class="fields">
+    {% include "app/includes/_field.html" with field=form.localite %}
+    {% include "app/includes/_field.html" with field=form.type_propriete %}
+    {% include "app/includes/_field.html" with field=form.budget_max %}
+    {% include "app/includes/_field.html" with field=form.chambres_min %}
+    {% include "app/includes/_field.html" with field=form.phone wide=True %}
+  </div>
+  <button class="btn btn-wa btn-lg" type="submit">{% icon "message_circle" 20 %}Recevoir les alertes sur WhatsApp</button>
+</form>

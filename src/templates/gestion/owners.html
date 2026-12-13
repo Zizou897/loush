@@ -1,0 +1,30 @@
+{% extends "gestion/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Propriétaires{% endblock %}
+
+{% block content %}
+<div class="title-row"><div><h1>Propriétaires</h1><p>Les propriétaires qui vous ont confié un mandat.</p></div></div>
+<div class="cols cols-top">
+  <div class="box table-box wide">
+    <table>
+      <thead><tr><th scope="col">Nom</th><th scope="col">Téléphone</th><th scope="col">E-mail</th><th scope="col" class="right">Biens</th></tr></thead>
+      <tbody>
+        {% for owner in owners %}
+          <tr><th scope="row">{{ owner.nom }}</th><td>{{ owner.phone|default:"—" }}</td><td>{{ owner.email|default:"—" }}</td><td class="right">{{ owner.total }}</td></tr>
+        {% empty %}
+          <tr><td colspan="4" class="empty-cell">Aucun propriétaire enregistré.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <form class="box box-pad narrow-col" method="post">
+    {% csrf_token %}
+    <h2>Ajouter un propriétaire</h2>
+    {% include "app/includes/_field.html" with field=form.nom %}
+    {% include "app/includes/_field.html" with field=form.phone %}
+    {% include "app/includes/_field.html" with field=form.email %}
+    <button class="btn btn-cta" type="submit">{% icon "plus" %}Ajouter</button>
+  </form>
+</div>
+{% endblock %}

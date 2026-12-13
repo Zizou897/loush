@@ -1,0 +1,7 @@
+# Serveur de production : pip install -r requirements-prod.txt
+# (requirements.txt = développement ; ce fichier ajoute ce qu'il faut en ligne)
+-r requirements.txt
+Django>=5.0,<5.1      # version testée (5.0.x)
+gunicorn>=21.2
+mysqlclient>=2.2      # base MySQL (PRODUCTION=True) ; libs système : libmysqlclient-dev, pkg-config
+qrcode>=8             # double authentification du back-office

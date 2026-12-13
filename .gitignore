@@ -156,3 +156,6 @@ src/demo.sqlite3
 src/media_demo/
 src/private_media/
 back-office/static_cdn/
+
+# Fichiers statiques générés par collectstatic
+src/static_cdn/

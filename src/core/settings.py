@@ -14,7 +14,7 @@ import os
 
 # import redis
 from pathlib import Path
-from decouple import config
+from decouple import Csv, config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -29,8 +29,11 @@ SECRET_KEY = config("SECRET_KEY")
 DEBUG = config("DEBUG", default=True, cast=bool)
 
 
-ALLOWED_HOSTS = ["*"]
-# ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=Csv())
+# En production, listez les domaines du site (ALLOWED_HOSTS=louhsira.com,www.louhsira.com).
+ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="*", cast=Csv())
+# Origines HTTPS autorisées pour les formulaires (CSRF), avec le schéma :
+# CSRF_TRUSTED_ORIGINS=https://louhsira.com,https://www.louhsira.com,https://admin.louhsira.com
+CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
 
 
 # Application definition
@@ -113,6 +116,12 @@ else:
     }
 
     SECURE_SSL_REDIRECT = True
+    # Derrière Nginx/Apache, c'est le proxy qui parle HTTPS : sans cet en-tête, Django croit
+    # recevoir du HTTP et redirige à l'infini. À désactiver (BEHIND_PROXY=False) si gunicorn
+    # est exposé directement.
+    if config("BEHIND_PROXY", default=True, cast=bool):
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_HSTS_SECONDS = 3600  # à augmenter (1 an) une fois la mise en ligne validée
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     X_FRAME_OPTIONS = "DENY"

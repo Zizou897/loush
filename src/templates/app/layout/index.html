@@ -98,6 +98,23 @@
             </div>
           </article>
         </div>
+      {% else %}
+        <div class="hero-side hero-side-in">
+          <p class="hero-card-label">{% icon "sparkles" 15 %}Sélection LouhSira</p>
+          <article class="hero-card card">
+            <div class="media">
+              <img src="{% static 'app/assets/img/hero-bien.jpg' %}" alt="Villa à Ouagadougou" width="1200" height="655">
+              <div class="media-top">
+                <span class="pill pill-white">{% icon "shield_check" 14 %}Biens vérifiés</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h2 class="card-title">Des logements visités avant d’être publiés</h2>
+              <p class="place">{% icon "map_pin" 15 %}Ouagadougou, Burkina Faso</p>
+              <a class="btn btn-navy btn-block" href="{% url 'catalogue' %}">Voir les biens{% icon "arrow_right" 18 %}</a>
+            </div>
+          </article>
+        </div>
       {% endif %}
     </div>
   </div>

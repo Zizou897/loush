@@ -1,0 +1,101 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}{{ agency.name }}{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Fil d’Ariane"><a href="{% url 'bo-agences' %}">Agences</a>{% icon "chevron_right" 14 %}<span aria-current="page">{{ agency.name }}</span></nav>
+<div class="title-row">
+  <div class="byline" style="gap:14px"><span class="avatar avatar-lg">{{ agency.initials }}</span><div><h1>{{ agency.name }}</h1><p>{% if agency.publish %}<span class="pill pill-dot pill-green">Active</span>{% else %}<span class="pill pill-dot pill-red">Suspendue</span>{% endif %} {% if agency.partner_since %}Partenaire depuis {{ agency.partner_since|date:"F Y" }}{% endif %}</p></div></div>
+  <a class="btn btn-line" href="{{ site_url }}/catalogue?agence={{ agency.pk }}" target="_blank" rel="noopener">{% icon "external_link" %}Vitrine publique</a>
+</div>
+{% if not agency.publish %}<div class="alert-box alert-box-error">{% icon "circle_alert" %}<span>Suspendue{% if agency.suspended_reason %} : {{ agency.suspended_reason }}{% endif %}. Son espace est fermé et ses annonces sont masquées.</span></div>{% endif %}
+
+<section class="box kpis">
+  <div class="kpi"><span>Biens en ligne</span><p><b>{{ online }}</b><small>sur {{ total }}</small></p></div>
+  <div class="kpi"><span>En attente de validation</span><p><b>{{ pending }}</b></p></div>
+  {% if can.finance %}
+    <div class="kpi"><span>Commissions dues</span><p><b>{{ due|fcfa }}</b><small>FCFA</small></p></div>
+    <div class="kpi"><span>Commissions encaissées</span><p><b>{{ paid|fcfa }}</b><small>FCFA</small></p></div>
+  {% endif %}
+</section>
+
+<div class="cols cols-top">
+  <div class="stack wide">
+    <section class="box table-box">
+      <div style="padding:20px 20px 12px"><h2>Comptes de l’agence</h2></div>
+      <table>
+        <thead><tr><th scope="col">Personne</th><th scope="col">Rôle</th><th scope="col">Dernière connexion</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          {% for member in members %}
+            <tr>
+              <th scope="row">{{ member.display_name }}<small>{{ member.user.username }}</small></th>
+              <td>{{ member.get_role_display }}</td>
+              <td>{% if not member.user.is_active %}<span class="pill pill-red">Désactivé</span>{% elif member.user.last_login %}{{ member.user.last_login|date:"j M, H:i" }}{% else %}<span class="muted">Jamais</span>{% endif %}</td>
+              <td class="right">
+                {% if can.agencies %}
+                  <form class="actions" method="post">
+                    {% csrf_token %}<input type="hidden" name="member" value="{{ member.pk }}">
+                    <button class="btn btn-line btn-sm" type="submit" name="action" value="lien">Nouveau lien</button>
+                    {% if member.user.is_active %}<button class="btn btn-danger btn-sm" type="submit" name="action" value="desactiver">Désactiver</button>
+                    {% else %}<button class="btn btn-line btn-sm" type="submit" name="action" value="activer-compte">Réactiver</button>{% endif %}
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="empty-cell">Aucun compte.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="box table-box">
+      <div style="padding:20px 20px 12px"><h2>Derniers biens</h2></div>
+      <table>
+        <thead><tr><th scope="col">Bien</th><th scope="col">Prix (FCFA)</th><th scope="col">État</th></tr></thead>
+        <tbody>
+          {% for listing in listings %}
+            <tr><th scope="row"><a href="{% url 'bo-examen' listing.pk %}">{{ listing.titre_annonce }}</a><small>{{ listing.reference }}, {{ listing.localite }}</small></th><td>{{ listing.prix_propriete|fcfa }}</td><td>{% if listing.publish %}<span class="pill pill-green">En ligne</span>{% else %}<span class="pill pill-soft">{{ listing.get_moderation_display }}</span>{% endif %}</td></tr>
+          {% empty %}
+            <tr><td colspan="3" class="empty-cell">Aucun bien enregistré.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <div class="stack narrow-col">
+    <form class="box box-pad" method="post">
+      {% csrf_token %}
+      <h2>Fiche de l’agence</h2>
+      {% for field in form %}
+        {% if field.name == "rccm_verified" %}<label class="check">{{ field }}{{ field.label }}</label>
+        {% else %}{% include "app/includes/_field.html" with field=field %}{% endif %}
+      {% endfor %}
+      {% if can.agencies %}<button class="btn btn-navy" type="submit" name="action" value="enregistrer">Enregistrer</button>{% endif %}
+    </form>
+
+    {% if can.agencies %}
+      <form class="box box-pad" method="post">
+        {% csrf_token %}
+        <h2>Ajouter un compte</h2>
+        {% include "app/includes/_field.html" with field=invite.full_name %}
+        {% include "app/includes/_field.html" with field=invite.identifier %}
+        {% include "app/includes/_field.html" with field=invite.role %}
+        <button class="btn btn-line" type="submit" name="action" value="inviter">{% icon "plus" %}Créer le compte</button>
+      </form>
+      <form class="box box-pad" method="post" data-confirm="{% if agency.publish %}Suspendre cette agence et masquer ses annonces ?{% else %}Réactiver cette agence ?{% endif %}">
+        {% csrf_token %}
+        {% if agency.publish %}
+          <h2>Suspendre l’agence</h2>
+          <label class="field"><span class="field-label">Motif</span><input class="input" type="text" name="reason" required maxlength="220"></label>
+          <button class="btn btn-danger" type="submit" name="action" value="suspendre">Suspendre</button>
+        {% else %}
+          <button class="btn btn-wa" type="submit" name="action" value="reactiver">Réactiver l’agence</button>
+        {% endif %}
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

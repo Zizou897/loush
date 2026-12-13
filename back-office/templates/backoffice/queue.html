@@ -1,0 +1,65 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Validation des annonces{% endblock %}
+
+{% block content %}
+<div class="title-row">
+  <div><h1>Validation des annonces</h1><p>Vérifiez chaque bien soumis par les agences avant sa publication sur la marketplace.</p></div>
+  <a class="btn btn-line" href="{% url 'bo-validation-export' %}">{% icon "download" %}Exporter la file</a>
+</div>
+
+<nav class="tabs" aria-label="Statut des annonces">
+  {% for value, label, count in tabs %}<a href="?onglet={{ value }}" {% if tab == value %}aria-current="true"{% endif %}>{{ label }}<b>{{ count }}</b></a>{% endfor %}
+</nav>
+
+<div class="rule">{% icon "shield_check" 20 %}<span><strong>Règle de publication.</strong> Aucune annonce n’apparaît sur le site sans validation de l’équipe LouhSira. Les 7 contrôles : 6 photos minimum, photos nettes, prix cohérent, localisation, mandat de gestion, pièce de propriété et absence de doublon. La description publique doit être rédigée.</span></div>
+
+<div class="toolbar">
+  <form class="toolbar" method="get">
+    <input type="hidden" name="onglet" value="{{ tab }}">
+    <label class="search search-line">{% icon "search" 16 %}<input type="search" name="q" value="{{ request.GET.q }}" placeholder="Titre, référence, agence…" aria-label="Titre, référence, agence"></label>
+    <select class="select-sm" name="type" aria-label="Type" data-autosubmit><option value="">Type : tous</option>{% for type in types %}<option value="{{ type.pk }}" {% if request.GET.type == type.pk|stringformat:"s" %}selected{% endif %}>{{ type.libele }}</option>{% endfor %}</select>
+    <select class="select-sm" name="agence" aria-label="Agence" data-autosubmit><option value="">Agence : toutes</option>{% for agency in agencies %}<option value="{{ agency.pk }}" {% if request.GET.agence == agency.pk|stringformat:"s" %}selected{% endif %}>{{ agency.name }}</option>{% endfor %}</select>
+    <select class="select-sm" name="assignee" aria-label="Assignation" data-autosubmit><option value="">Assignée à : tous</option><option value="moi" {% if request.GET.assignee == "moi" %}selected{% endif %}>Moi</option><option value="personne" {% if request.GET.assignee == "personne" %}selected{% endif %}>Personne</option></select>
+    <select class="select-sm" name="age" aria-label="Ancienneté" data-autosubmit><option value="">Ancienneté : toutes</option><option value="24h" {% if request.GET.age == "24h" %}selected{% endif %}>Plus de 24 h</option></select>
+    <button class="btn btn-line btn-sm" type="submit">Filtrer</button>
+  </form>
+  <span class="spacer"></span>
+  {% if tab == "a-valider" and can.moderate %}
+    <button class="btn btn-navy btn-sm" type="submit" form="lot">{% icon "check" 16 %}Valider et publier la sélection</button>
+  {% endif %}
+</div>
+
+<form method="post" action="{% url 'bo-publier-lot' %}" id="lot" data-confirm="Publier les annonces cochées sur la marketplace ?">{% csrf_token %}</form>
+
+<div class="box table-box">
+  <table style="min-width:1040px">
+    <thead>
+      <tr>
+        <th scope="col" style="width:52px">{% if tab == "a-valider" and can.moderate %}<input type="checkbox" data-check-all="input[name=bien]" aria-label="Tout sélectionner les annonces prêtes">{% endif %}</th>
+        <th scope="col">Annonce</th><th scope="col">Agence</th><th scope="col">Prix</th><th scope="col">Contrôle qualité</th><th scope="col">Soumise</th><th scope="col">Statut et assignation</th><th scope="col"><span class="sr-only">Action</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        {% with listing=row.listing %}
+        <tr>
+          <td>{% if tab == "a-valider" and can.moderate and row.ready %}<input type="checkbox" name="bien" value="{{ listing.pk }}" form="lot" aria-label="Sélectionner {{ listing.titre_annonce }}">{% endif %}</td>
+          <td><div class="cell-main">{% with cover=listing.cover %}{% if cover %}<img class="thumb" src="{{ cover.picture.url }}" alt="">{% else %}<span class="thumb">{% icon "image" %}</span>{% endif %}{% endwith %}<div><a href="{% url 'bo-examen' listing.pk %}">{{ listing.titre_annonce }}</a><small>{{ listing.reference }}, {{ listing.localite }}</small></div></div></td>
+          <td>{% if listing.agency %}<span class="byline"><span class="avatar mini-avatar" aria-hidden="true">{{ listing.agency.initials }}</span>{{ listing.agency.name }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td><strong>{{ listing.prix_propriete|fcfa }}</strong><small>FCFA{% if listing.is_rental %}, par mois{% else %}, vente{% endif %}</small></td>
+          <td><span class="check-count">{{ row.done }} sur {{ row.total }} contrôles<span class="meter {% if row.done < row.total %}partial{% endif %}"><i style="width:{% widthratio row.done row.total 100 %}%"></i></span></span></td>
+          <td class="small strong {% if row.late %}bad{% endif %}">{% if listing.submitted_at %}il y a {{ listing.submitted_at|timesince }}<small class="{% if row.late %}bad{% endif %}">{% if row.late %}Au-delà de 24 h{% elif tab == "a-valider" %}Objectif : moins de 24 h{% endif %}</small>{% else %}—{% endif %}</td>
+          <td><span class="pill pill-dot {{ row.state.1 }}">{{ row.state.0 }}</span><small>{% if listing.reviewer %}{{ listing.reviewer.get_full_name|default:listing.reviewer.username }}{% else %}Non assignée{% endif %}</small></td>
+          <td class="right"><a class="btn btn-line btn-sm" href="{% url 'bo-examen' listing.pk %}">{% icon "eye" 15 %}Examiner</a></td>
+        </tr>
+        {% endwith %}
+      {% empty %}
+        <tr><td colspan="8" class="empty-cell">Aucune annonce dans cet onglet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "backoffice/_pager.html" %}
+{% endblock %}

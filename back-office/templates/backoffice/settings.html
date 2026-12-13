@@ -1,0 +1,66 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Paramètres{% endblock %}
+
+{% block content %}
+<div class="title-row"><div><h1>Paramètres</h1><p>Votre compte, les coordonnées publiques et les listes utilisées par le site.</p></div></div>
+
+<div class="cols cols-top">
+  <form class="box box-pad narrow-col" method="post">
+    {% csrf_token %}
+    <h2>Mon mot de passe</h2>
+    {% for field in password %}
+      <label class="field"><span class="field-label">{{ field.label }}</span><input class="input" type="password" name="{{ field.html_name }}" required autocomplete="{% if field.name == 'old_password' %}current-password{% else %}new-password{% endif %}">{% for error in field.errors %}<span class="error">{{ error }}</span>{% endfor %}</label>
+    {% endfor %}
+    <button class="btn btn-navy" type="submit" name="action" value="mot-de-passe">Changer le mot de passe</button>
+  </form>
+  <form class="box box-pad narrow-col" method="post" data-confirm="Les anciens codes de secours ne fonctionneront plus. Continuer ?">
+    {% csrf_token %}
+    <h2>Codes de secours</h2>
+    <p class="small muted">Il vous reste {{ staff.backup_codes|length }} code{{ staff.backup_codes|length|pluralize }}.</p>
+    <button class="btn btn-line" type="submit" name="action" value="codes">Générer de nouveaux codes</button>
+  </form>
+  <form class="box box-pad narrow-col" method="post">
+    {% csrf_token %}
+    <div><h2>Coordonnées du site</h2><p class="small muted">Affichées sur le site public.</p></div>
+    {% include "app/includes/_field.html" with field=contact.louhsira_phone %}
+    {% include "app/includes/_field.html" with field=contact.louhsira_email %}
+    {% include "app/includes/_field.html" with field=contact.louhsira_address %}
+    {% if can.settings %}<button class="btn btn-navy" type="submit" name="action" value="contact">Enregistrer</button>{% endif %}
+  </form>
+</div>
+
+<section class="box box-pad">
+  <div><h2>Quartiers ({{ localities|length }})</h2><p class="small muted">Cliquez pour publier ou masquer. Les coordonnées placent les biens sur la carte.</p></div>
+  <div class="tag-list">
+    {% for item in localities %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="kind" value="localite"><input type="hidden" name="pk" value="{{ item.pk }}"><button type="submit" name="action" value="basculer" class="{% if not item.publish %}off{% endif %}" {% if not can.settings %}disabled{% endif %}>{{ item.name }}</button></form>
+    {% endfor %}
+  </div>
+  {% if can.settings %}
+    <form class="form" method="post">
+      {% csrf_token %}
+      <div class="fields">
+        {% include "app/includes/_field.html" with field=locality.name %}
+        {% include "app/includes/_field.html" with field=locality.laltitude %}
+        {% include "app/includes/_field.html" with field=locality.longitude %}
+      </div>
+      <div><button class="btn btn-line btn-sm" type="submit" name="action" value="localite">{% icon "plus" 15 %}Ajouter le quartier</button></div>
+    </form>
+  {% endif %}
+</section>
+
+<div class="cols cols-top">
+  <section class="box box-pad narrow-col">
+    <h2>Types de bien</h2>
+    <div class="tag-list">{% for item in types %}<form method="post">{% csrf_token %}<input type="hidden" name="kind" value="type"><input type="hidden" name="pk" value="{{ item.pk }}"><button type="submit" name="action" value="basculer" class="{% if not item.publish %}off{% endif %}" {% if not can.settings %}disabled{% endif %}>{{ item.libele }}</button></form>{% endfor %}</div>
+    {% if can.settings %}<form class="row-wrap" method="post">{% csrf_token %}<input class="input" style="flex:1;min-height:40px" type="text" name="libele" aria-label="Nouveau type" placeholder="Nouveau type" required><button class="btn btn-line btn-sm" type="submit" name="action" value="type">Ajouter</button></form>{% endif %}
+  </section>
+  <section class="box box-pad narrow-col">
+    <h2>Équipements</h2>
+    <div class="tag-list">{% for item in equipments %}<form method="post">{% csrf_token %}<input type="hidden" name="kind" value="equipement"><input type="hidden" name="pk" value="{{ item.pk }}"><button type="submit" name="action" value="basculer" class="{% if not item.publish %}off{% endif %}" {% if not can.settings %}disabled{% endif %}>{{ item.libele }}</button></form>{% endfor %}</div>
+    {% if can.settings %}<form class="row-wrap" method="post">{% csrf_token %}<input class="input" style="flex:1;min-height:40px" type="text" name="libele" aria-label="Nouvel équipement" placeholder="Nouvel équipement" required><button class="btn btn-line btn-sm" type="submit" name="action" value="equipement">Ajouter</button></form>{% endif %}
+  </section>
+</div>
+{% endblock %}

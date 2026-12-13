@@ -1,0 +1,59 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Équipe et rôles{% endblock %}
+
+{% block content %}
+<div class="title-row"><div><h1>Équipe et rôles</h1><p>Qui peut faire quoi dans l’administration LouhSira.</p></div></div>
+
+<div class="cols cols-top">
+  <section class="box table-box wide">
+    <div style="padding:20px 20px 12px"><h2>Membres de l’équipe</h2><p class="small muted strong">{{ members|length }} compte{{ members|length|pluralize }}, accès sur invitation uniquement</p></div>
+    <table style="min-width:640px">
+      <thead><tr><th scope="col">Membre</th><th scope="col">Rôle</th><th scope="col">Dernière connexion</th><th scope="col">Double authentification</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+      <tbody>
+        {% for person in members %}
+          <tr>
+            <td><div class="cell-main"><span class="avatar">{{ person.initials }}</span><div><strong>{{ person.display_name }}</strong><small>{{ person.user.username }}</small></div></div></td>
+            <td><span class="pill pill-tint">{{ person.get_role_display }}</span>{% if not person.user.is_active %} <span class="pill pill-red">Désactivé</span>{% endif %}</td>
+            <td>{{ person.user.last_login|date:"j M, H:i"|default:"Jamais" }}</td>
+            <td>{% if person.totp_confirmed %}<span class="pill pill-dot pill-green">Activée</span>{% else %}<span class="pill pill-dot pill-amber">À activer</span>{% endif %}</td>
+            <td class="right">{% if can.team %}<a class="btn btn-line btn-sm" href="{% url 'bo-membre' person.pk %}">Gérer</a>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% if can.team %}
+    <form class="box box-pad narrow-col" method="post">
+      {% csrf_token %}
+      <h2>Inviter un membre</h2>
+      {% include "app/includes/_field.html" with field=form.full_name %}
+      {% include "app/includes/_field.html" with field=form.email %}
+      {% include "app/includes/_field.html" with field=form.role %}
+      <button class="btn btn-cta" type="submit">{% icon "plus" %}Créer l’invitation</button>
+    </form>
+  {% endif %}
+</div>
+
+<section class="box table-box">
+  <div style="padding:20px 20px 12px"><h2>Rôles et permissions</h2><p class="small muted strong">Le modérateur valide, il ne voit pas la finance.</p></div>
+  <table class="matrix" style="min-width:640px">
+    <thead><tr><th scope="col"><span class="sr-only">Droit</span></th>{% for value, label in roles %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for label, cells in matrix %}
+        <tr><th scope="row">{{ label }}</th>{% for cell in cells %}<td>{% if cell %}{% icon "check" 18 "yes" "Oui" %}{% else %}<span class="no" aria-label="Non">–</span>{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if entries %}
+  <section class="box box-pad">
+    <div class="between"><h2>Journal d’audit</h2><a class="link-more small" href="{% url 'bo-journal' %}">Tout voir{% icon "chevron_right" 16 %}</a></div>
+    <ul class="activity">
+      {% for entry in entries %}<li>{% icon entry.icon 18 %}<div><strong>{{ entry.actor_name }}</strong> {{ entry.action }}<time>il y a {{ entry.created_at|timesince }}</time></div></li>{% endfor %}
+    </ul>
+  </section>
+{% endif %}
+{% endblock %}

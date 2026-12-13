@@ -1,0 +1,38 @@
+{% extends "backoffice/gate.html" %}
+{% load custom_tags %}
+
+{% block title %}Vérification{% endblock %}
+
+{% block panel %}
+<a class="access-back" href="{% url 'bo-connexion' %}">{% icon "arrow_left" 16 %}Retour</a>
+<div>
+  <h1>{% if enrolling %}Activez la double authentification{% else %}Vérification en deux étapes{% endif %}</h1>
+  <p>
+    {% if enrolling %}Scannez ce code avec une application d’authentification (Google Authenticator, Microsoft Authenticator, Aegis…), puis saisissez le code à 6 chiffres.
+    {% elif use_backup %}Saisissez l’un de vos codes de secours. Chacun ne sert qu’une fois.
+    {% else %}Saisissez le code à 6 chiffres de votre application d’authentification. Il change toutes les 30 secondes.{% endif %}
+  </p>
+</div>
+{% if enrolling %}
+  <div class="enroll">
+    <div class="qr" role="img" aria-label="Code QR à scanner">{{ qr|safe }}</div>
+    <div class="enroll-key"><span class="small muted strong">Ou saisissez cette clé à la main :</span><div class="secret">{{ secret }}</div></div>
+  </div>
+{% endif %}
+{% if error %}<div class="alert-box alert-box-error" role="alert">{{ error }}</div>{% endif %}
+<form class="form" method="post">
+  {% csrf_token %}
+  {% if use_backup %}
+    <label class="field"><span class="field-label">Code de secours</span><input class="input" type="text" name="backup" autocomplete="off" required autofocus placeholder="xxxx-xxxx"></label>
+  {% else %}
+    <label class="field"><span class="field-label">Code de vérification</span><input class="code-input" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus></label>
+  {% endif %}
+  <button class="btn btn-cta btn-lg btn-block" type="submit">{% icon "check" %}Vérifier et entrer</button>
+</form>
+{% if not enrolling %}
+  <p class="small" style="color:var(--body)">
+    {% if use_backup %}<a class="strong" href="{% url 'bo-verification' %}">Utiliser l’application d’authentification</a>
+    {% else %}Plus d’accès à votre application ? <a class="strong" href="?secours=1">Utiliser un code de secours</a>{% endif %}
+  </p>
+{% endif %}
+{% endblock %}

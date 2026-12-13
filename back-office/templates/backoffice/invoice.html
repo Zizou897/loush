@@ -1,0 +1,29 @@
+{% extends "backoffice/base.html" %}
+{% load static custom_tags %}
+
+{% block title %}{{ item.invoice_number }}{% endblock %}
+
+{% block content %}
+<nav class="crumbs no-print" aria-label="Fil d’Ariane"><a href="{% url 'bo-facturation' %}">Facturation</a>{% icon "chevron_right" 14 %}<span aria-current="page">{{ item.invoice_number }}</span></nav>
+<div class="receipt-page stack">
+  <article class="receipt">
+    <div class="invoice-head">
+      <div class="byline" style="gap:10px"><img src="{% static 'app/assets/img/logo.svg' %}" alt="" width="26" height="38"><span><strong style="color:var(--ink);font-size:16px">LouhSira</strong><br><span class="muted small">Ouagadougou, Burkina Faso</span></span></div>
+      <div class="right"><h3>Facture {{ item.invoice_number }}</h3><span class="small muted">Émise le {{ item.invoiced_on|date:"j F Y" }}</span></div>
+    </div>
+    <hr>
+    <dl>
+      <dt>Agence</dt><dd>{{ item.agency.name }}{% if item.agency.rccm %}<br><span class="muted">RCCM {{ item.agency.rccm }}</span>{% endif %}</dd>
+      <dt>Bien</dt><dd>{{ item.listing_label }}{% if item.reference %} ({{ item.reference }}){% endif %}</dd>
+      <dt>Transaction</dt><dd>{{ item.get_kind_display }} conclue le {{ item.concluded_on|date:"j F Y" }}</dd>
+      <dt>Base</dt><dd>{{ item.amount|fcfa }} FCFA</dd>
+      <dt>Taux</dt><dd>{{ item.rate }} %</dd>
+      <dt>Échéance</dt><dd>{{ item.due_on|date:"j F Y" }}</dd>
+      {% if item.paid_on %}<dt>Réglée le</dt><dd>{{ item.paid_on|date:"j F Y" }}</dd>{% endif %}
+    </dl>
+    <p class="total"><span class="strong">Commission due</span><strong>{{ item.commission|fcfa }} FCFA</strong></p>
+    <p class="small muted">{{ words }}</p>
+  </article>
+  <div class="no-print"><button class="btn btn-line" type="button" data-print>{% icon "printer" %}Imprimer ou enregistrer en PDF</button></div>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Lien d’accès{% endblock %}
+
+{% block content %}
+<div class="title-row"><div><h1>Lien d’accès pour {{ link.name }}</h1><p>Transmettez-le à la personne concernée uniquement. Il sert une fois, expire dans 3 jours et ne sera plus affiché ici.</p></div></div>
+<section class="box box-pad" style="max-width:720px">
+  <div><span class="field-label">Identifiant</span><p class="strong">{{ link.identifier }}</p></div>
+  <div class="link-box" id="activation">{{ link.url }}</div>
+  <div class="row-wrap">
+    <button class="btn btn-navy" type="button" data-copy="activation">{% icon "copy" %}<span>Copier le lien</span></button>
+    {% if whatsapp %}<a class="btn btn-wa" href="{{ whatsapp }}" target="_blank" rel="noopener">{% icon "message_circle" %}Envoyer sur WhatsApp</a>{% endif %}
+    {% if mail %}<a class="btn btn-line" href="{{ mail }}">{% icon "mail" %}Envoyer par e-mail</a>{% endif %}
+  </div>
+</section>
+<div><a class="link-more" href="{% url 'bo-tableau' %}">Retour au tableau de bord{% icon "chevron_right" 16 %}</a></div>
+{% endblock %}

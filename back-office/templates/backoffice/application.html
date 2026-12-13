@@ -1,0 +1,53 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}{% if item %}{{ item.name_agency }}{% else %}Inviter une agence{% endif %}{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Fil d’Ariane"><a href="{% url 'bo-agences' %}">Agences</a>{% icon "chevron_right" 14 %}<span aria-current="page">{% if item %}Dossier {{ item.name_agency }}{% else %}Nouveau dossier{% endif %}</span></nav>
+<div class="title-row">
+  <div>
+    <h1>{% if item %}{{ item.name_agency }}{% else %}Inviter une agence{% endif %}</h1>
+    <p>{% if item %}Demande reçue le {{ item.created_at|date:"j F Y à H:i" }}. {{ item.function }}{% if item.portfolio %}, {{ item.portfolio|lower }} biens gérés{% endif %}.{% else %}Ouvrez un dossier : le compte ne sera créé qu’après vérification.{% endif %}</p>
+  </div>
+  {% if item.agency %}<a class="btn btn-navy" href="{% url 'bo-agence' item.agency_id %}">{% icon "building_2" %}Ouvrir la fiche agence</a>{% endif %}
+</div>
+
+{% if item %}
+  <ol class="steps" aria-label="Avancement du dossier">
+    {% for label, done in steps %}<li class="{% if done %}done{% endif %}">{{ forloop.counter }}. {{ label }}</li>{% endfor %}
+    {% if item.stage == "refusee" %}<li class="pill-red">Demande refusée</li>{% endif %}
+  </ol>
+{% endif %}
+
+<form class="box box-pad" method="post" style="max-width:820px">
+  {% csrf_token %}
+  <div class="fields">
+    {% include "app/includes/_field.html" with field=form.name_agency %}
+    {% include "app/includes/_field.html" with field=form.city %}
+    {% include "app/includes/_field.html" with field=form.name_representative %}
+    {% include "app/includes/_field.html" with field=form.phone %}
+    {% include "app/includes/_field.html" with field=form.email %}
+    {% include "app/includes/_field.html" with field=form.rccm %}
+    {% include "app/includes/_field.html" with field=form.advisor %}
+    {% include "app/includes/_field.html" with field=form.training_at %}
+    {% include "app/includes/_field.html" with field=form.note wide=True %}
+  </div>
+  {% if not item %}
+    <div><button class="btn btn-cta" type="submit">{% icon "plus" %}Ouvrir le dossier</button></div>
+  {% elif closed %}
+    <p class="muted">Ce dossier est clôturé.</p>
+  {% elif can.agencies %}
+    <div class="row-wrap">
+      <button class="btn btn-line" type="submit" name="action" value="enregistrer">Enregistrer</button>
+      <button class="btn btn-line" type="submit" name="action" value="documents">Documents à vérifier</button>
+      <button class="btn btn-line" type="submit" name="action" value="formation">Formation planifiée</button>
+      <button class="btn btn-wa" type="submit" name="action" value="activer">{% icon "badge_check" %}Valider et activer le compte</button>
+      <button class="btn btn-danger" type="submit" name="action" value="refuser" formnovalidate>Refuser</button>
+    </div>
+    <p class="small muted">L’activation crée l’agence et le compte du responsable, puis vous remet un lien à lui transmettre pour choisir son mot de passe.</p>
+  {% else %}
+    <p class="muted">Votre rôle permet de consulter ce dossier, pas de le traiter.</p>
+  {% endif %}
+</form>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}{{ listing.reference }}{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Fil d’Ariane">
+  {% if listing.publish %}<a href="{% url 'bo-en-ligne' %}">Annonces en ligne</a>{% else %}<a href="{% url 'bo-validation' %}">File de validation</a>{% endif %}{% icon "chevron_right" 14 %}<span aria-current="page">{{ listing.reference }}</span>
+</nav>
+<div class="title-row">
+  <div>
+    <h1>{{ listing.titre_annonce }}</h1>
+    <p class="row-wrap" style="gap:10px">{{ listing.reference }}
+      {% if listing.publish %}<span class="pill pill-dot pill-green">En ligne</span>{% elif waiting %}<span class="pill pill-dot pill-cta">En validation</span>{% else %}<span class="pill pill-dot pill-soft">{{ listing.get_moderation_display }}</span>{% endif %}
+      <span class="place">{% icon "map_pin" 14 %}{{ listing.lieu }}</span>
+      {% if listing.submitted_at and waiting %}<span class="muted">Soumise il y a {{ listing.submitted_at|timesince }}</span>{% endif %}
+    </p>
+  </div>
+  <div class="row-wrap">
+    <a class="btn btn-line" href="{{ preview_url }}" target="_blank" rel="noopener">{% icon "external_link" %}Aperçu sur le site</a>
+    {% if next_listing %}<a class="btn btn-line" href="{% url 'bo-examen' next_listing.pk %}">{% icon "arrow_right" %}Annonce suivante</a>{% endif %}
+  </div>
+</div>
+
+{% if notice %}
+  <div class="alert-box"><span style="flex:1">Prévenez l’agence de la décision.</span><a class="btn btn-wa btn-sm" href="{{ notice }}" target="_blank" rel="noopener">{% icon "message_circle" 16 %}Écrire sur WhatsApp</a></div>
+{% endif %}
+{% if not waiting and not listing.publish and listing.moderation_note %}
+  <div class="alert-box">{% icon "info" %}<span style="flex:1"><strong>Message envoyé à l’agence{% if listing.moderation_reason %} ({{ listing.moderation_reason }}){% endif %} :</strong> {{ listing.moderation_note }}</span></div>
+{% endif %}
+
+<div class="examine">
+  <div class="examine-main">
+    <section class="box box-pad" aria-label="Photos soumises">
+      <h2>Photos soumises ({{ photos|length }})</h2>
+      <div class="shots">
+        {% for photo in photos %}<a href="{{ photo.picture.url }}" target="_blank" rel="noopener"><img src="{{ photo.picture.url }}" alt="Photo {{ forloop.counter }}" loading="lazy"></a>
+        {% empty %}<p class="muted">Aucune photo.</p>{% endfor %}
+      </div>
+      {% if listing.video_url %}<a class="link-more" href="{{ listing.video_url }}" target="_blank" rel="noopener">{% icon "play" 16 %}Voir la vidéo</a>{% endif %}
+    </section>
+
+    <section class="box box-pad">
+      <h2>Informations saisies par l’agence</h2>
+      <dl class="facts-grid">
+        <div><dt>Type</dt><dd>{{ listing.type_propriete }}, {% if listing.is_rental %}location{% else %}vente{% endif %}</dd></div>
+        <div><dt>Prix</dt><dd>{{ listing.prix_propriete|fcfa }} FCFA{% if listing.is_rental %} / mois{% endif %}</dd></div>
+        <div><dt>Caution</dt><dd>{% if listing.caution_mois is not None %}{{ listing.caution_mois }} mois{% else %}—{% endif %}</dd></div>
+        <div><dt>Avance</dt><dd>{% if listing.avance_mois is not None %}{{ listing.avance_mois }} mois{% else %}—{% endif %}</dd></div>
+        <div><dt>Parcelle</dt><dd>{% if listing.surface_parcelle %}{{ listing.surface_parcelle }} m²{% else %}—{% endif %}</dd></div>
+        <div><dt>Habitable</dt><dd>{% if listing.surface_habitable %}{{ listing.surface_habitable }} m²{% else %}—{% endif %}</dd></div>
+        <div><dt>Chambres</dt><dd>{{ listing.nbre_chambre }}</dd></div>
+        <div><dt>Douches</dt><dd>{{ listing.nbre_salle_bain }}</dd></div>
+        <div><dt>Quartier</dt><dd>{{ listing.lieu }}</dd></div>
+        <div><dt>Repère (privé)</dt><dd>{{ listing.repere|default:"—" }}</dd></div>
+        <div><dt>Position</dt><dd>{% if listing.latitude is not None and listing.longitude is not None %}<a href="https://www.openstreetmap.org/?mlat={{ listing.latitude|stringformat:'f' }}&mlon={{ listing.longitude|stringformat:'f' }}#map=17/{{ listing.latitude|stringformat:'f' }}/{{ listing.longitude|stringformat:'f' }}" target="_blank" rel="noopener">Voir sur la carte</a>{% else %}Non renseignée{% endif %}</dd></div>
+        <div><dt>Propriétaire</dt><dd>{{ listing.proprietaire|default:"—" }}</dd></div>
+        <div style="grid-column:1/-1"><dt>Équipements</dt><dd>{% for equipment in listing.caracteristique_speciale.all %}{{ equipment.libele }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd></div>
+      </dl>
+    </section>
+
+    <section class="box box-pad">
+      <div><h2>Description publique</h2><p class="small muted">Relue par l’équipe LouhSira, visible sur la fiche. Style : factuel, sans superlatifs.</p></div>
+      {% if waiting and can.describe %}
+        <textarea class="input" name="description" form="revue" rows="6" aria-label="Description publique">{{ description }}</textarea>
+      {% else %}
+        <p class="body-text">{{ description|default:"Aucune description."|linebreaksbr }}</p>
+      {% endif %}
+    </section>
+
+    <section class="box box-pad">
+      <h2>Pièces justificatives</h2>
+      <ul class="docs">
+        {% for document in documents %}
+          <li><span class="icon-box">{% icon "file_text" %}</span>
+            <div><strong>{{ document.label }}</strong><small>{% if document.file %}PDF joint{% if document.kind == "mandat" and listing.mandat_debut %}, du {{ listing.mandat_debut|date:"d/m/Y" }} au {{ listing.mandat_fin|date:"d/m/Y"|default:"?" }}{% endif %}{% else %}Non fourni{% if document.kind == "identite" %} (facultatif){% endif %}{% endif %}</small></div>
+            {% if document.file %}<a class="btn btn-line btn-sm" href="{% url 'bo-document' listing.pk document.kind %}">{% icon "download" 15 %}Ouvrir</a>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <aside class="examine-side">
+    {% if waiting %}
+      <form class="box box-pad" method="post" id="revue">
+        {% csrf_token %}
+        {# Entrée dans un champ ne doit pas publier : le premier bouton enregistre #}
+        <button type="submit" name="action" value="enregistrer" class="sr-only" tabindex="-1" aria-hidden="true">Enregistrer</button>
+        <div class="between"><div><h2>Contrôles</h2><p class="small muted strong">{{ done }} sur {{ controls|length }} validés</p></div></div>
+        <ul class="controls">
+          {% for control in controls %}
+            <li>
+              {% if control.manual %}
+                <label><input type="checkbox" name="ctl_{{ control.key }}" {% if control.ok %}checked{% endif %} {% if not control.available or not can.moderate %}disabled{% endif %}><span>{{ control.label }}<small>{{ control.detail }}</small></span></label>
+              {% else %}
+                <span class="auto"><span class="state-dot {% if control.ok %}ok{% else %}ko{% endif %}" role="img" aria-label="{% if control.ok %}Validé{% else %}Non validé{% endif %}">{% if control.ok %}{% icon "check" 13 %}{% else %}{% icon "x" 13 %}{% endif %}</span><span>{{ control.label }}<small>{{ control.detail }}</small></span></span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        {% if can.describe %}<button class="btn btn-line btn-sm" type="submit" name="action" value="enregistrer">Enregistrer la relecture</button>{% endif %}
+        {% if can.moderate %}
+          <button class="btn btn-wa btn-lg" type="submit" name="action" value="publier">{% icon "check" %}Valider et publier</button>
+        {% else %}
+          <p class="small muted">Votre rôle ne permet pas de décider de la publication.</p>
+        {% endif %}
+      </form>
+
+      {% if can.moderate %}
+        <form class="box box-pad" method="post">
+          {% csrf_token %}
+          <h2>Renvoyer à l’agence</h2>
+          <label class="field"><span class="field-label">Motif de correction</span><select class="input" name="reason">{% for reason in reasons %}<option>{{ reason }}</option>{% endfor %}</select></label>
+          <label class="field"><span class="field-label">Message à l’agence</span><textarea class="input" name="message" rows="3" required placeholder="Ce qu’il faut corriger, précisément."></textarea></label>
+          <button class="btn btn-line" type="submit" name="action" value="corrections">{% icon "send" 16 %}Demander des corrections</button>
+          <button class="btn btn-danger" type="submit" name="action" value="refuser">{% icon "x" 16 %}Refuser l’annonce</button>
+        </form>
+
+        <form class="box box-pad" method="post">
+          {% csrf_token %}
+          <label class="field"><span class="field-label">Assignée à</span>
+            <select class="input" name="reviewer" data-autosubmit>
+              <option value="">Personne</option>
+              {% for user in reviewers %}<option value="{{ user.pk }}" {% if listing.reviewer_id == user.pk %}selected{% endif %}>{{ user.get_full_name|default:user.username }}</option>{% endfor %}
+            </select>
+          </label>
+          <input type="hidden" name="action" value="assigner">
+          <noscript><button class="btn btn-line btn-sm" type="submit">Assigner</button></noscript>
+        </form>
+      {% endif %}
+    {% elif listing.publish %}
+      <section class="box box-pad">
+        <h2>Annonce en ligne</h2>
+        <p class="small">Vérifiée le {{ listing.verified_at|date:"j F Y"|default:"—" }}{% if listing.verified_by %} par {{ listing.verified_by }}{% endif %}.</p>
+        {% if can.moderate %}
+          <form class="form" method="post" data-confirm="Retirer cette annonce de la marketplace ?">
+            {% csrf_token %}
+            <label class="field"><span class="field-label">Motif du retrait (envoyé à l’agence)</span><textarea class="input" name="message" rows="3" required></textarea></label>
+            <button class="btn btn-danger" type="submit" name="action" value="retirer">Retirer de la marketplace</button>
+          </form>
+        {% endif %}
+      </section>
+    {% else %}
+      <section class="box box-pad"><h2>Pas de décision à prendre</h2><p class="small muted">L’annonce reviendra dans la file lorsque l’agence l’aura renvoyée.</p></section>
+    {% endif %}
+
+    {% if listing.agency %}
+      <section class="box box-pad">
+        <h2>Agence</h2>
+        <div class="byline"><span class="avatar">{{ listing.agency.initials }}</span><span><a class="strong" href="{% url 'bo-agence' listing.agency.pk %}">{{ listing.agency.name }}</a><br><span class="muted small">{% if listing.agency.partner_since %}Partenaire depuis {{ listing.agency.partner_since|date:"F Y" }}{% endif %}</span></span></div>
+        <dl class="facts-grid">
+          <div><dt>Validées du 1er coup</dt><dd>{% if stats.first_pass is not None %}{{ stats.first_pass }} %{% else %}—{% endif %}</dd></div>
+          <div><dt>Annonces en ligne</dt><dd>{{ stats.online }}</dd></div>
+        </dl>
+      </section>
+    {% endif %}
+
+    <section class="box box-pad">
+      <h2>Historique</h2>
+      <ul class="timeline-log">
+        {% if listing.submitted_at %}<li>Soumise par l’agence<time>{{ listing.submitted_at|date:"j M, H:i" }}</time></li>{% endif %}
+        {% for entry in history %}<li>{{ entry.actor_name }} {{ entry.action }}<time>{{ entry.created_at|date:"j M, H:i" }}</time></li>{% endfor %}
+        {% if not listing.submitted_at and not history %}<li class="muted">Aucun événement.</li>{% endif %}
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

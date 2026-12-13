@@ -1,0 +1,57 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Agences partenaires{% endblock %}
+
+{% block content %}
+<div class="title-row">
+  <div><h1>Agences partenaires</h1><p>{{ active_count }} agence{{ active_count|pluralize }} active{{ active_count|pluralize }}. 0 FCFA de frais d’entrée, commission uniquement sur les transactions conclues.</p></div>
+  <div class="row-wrap">
+    <a class="btn btn-line" href="{% url 'bo-agences-export' %}">{% icon "download" %}Exporter</a>
+    {% if can.agencies %}<a class="btn btn-cta" href="{% url 'bo-inviter-agence' %}">{% icon "plus" %}Inviter une agence</a>{% endif %}
+  </div>
+</div>
+
+<section aria-labelledby="titre-onboarding" class="stack" style="gap:10px">
+  <div><h2 id="titre-onboarding" style="font-size:16px;font-weight:800">Onboarding en cours</h2><p class="small muted strong">De la demande à l’ouverture du compte. Aucune agence n’accède à son espace sans validation.</p></div>
+  <div class="box pipeline">
+    {% for stage in stages %}
+      <div><h3>{{ forloop.counter }}. {{ stage.label }}<b>{{ stage.count }}</b></h3>
+        {% for item in stage.items %}<a href="{% url 'bo-demande-agence' item.pk %}">{{ item.name_agency }}{% if item.city %}, {{ item.city }}{% endif %}</a>{% empty %}<span class="small muted">Aucun dossier</span>{% endfor %}
+      </div>
+    {% endfor %}
+    <div><h3>4. Compte activé<b>{{ active_count }}</b></h3><span class="small muted">Premier bien à soumettre</span></div>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="Statut des agences">
+  {% for value, label, count in tabs %}<a href="{% qs statut=value page=None %}" {% if status == value %}aria-current="true"{% endif %}>{{ label }}<b>{{ count }}</b></a>{% endfor %}
+</nav>
+<form class="toolbar" method="get">
+  {% if status %}<input type="hidden" name="statut" value="{{ status }}">{% endif %}
+  <label class="search search-line">{% icon "search" 16 %}<input type="search" name="q" value="{{ query }}" placeholder="Nom d’agence, responsable…" aria-label="Rechercher une agence"></label>
+  <select class="select-sm" name="ville" aria-label="Ville" data-autosubmit><option value="">Ville : toutes</option>{% for name in cities %}<option {% if city == name %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+  <button class="btn btn-line btn-sm" type="submit">Filtrer</button>
+</form>
+<div class="box table-box">
+  <table style="min-width:900px">
+    <thead><tr><th scope="col">Agence</th><th scope="col">Responsable</th><th scope="col">Biens en ligne</th><th scope="col">Validées du 1er coup</th><th scope="col">Statut</th><th scope="col">Conseiller</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>
+      {% for row in results %}
+        <tr>
+          <td><div class="cell-main"><span class="avatar">{{ row.initials }}</span><div><a href="{{ row.url }}">{{ row.name }}</a><small>{{ row.place }}</small></div></div></td>
+          <td>{{ row.manager }}</td>
+          <td><strong>{{ row.online }}</strong> / {{ row.total }}</td>
+          <td>{{ row.first_pass }}</td>
+          <td><span class="pill pill-dot {{ row.status.1 }}">{{ row.status.0 }}</span></td>
+          <td>{{ row.advisor|default:"—" }}</td>
+          <td class="right"><a class="btn btn-line btn-sm" href="{{ row.url }}">Ouvrir</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-cell">Aucune agence.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "backoffice/_pager.html" %}
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}{{ profile.display_name }}{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Fil d’Ariane"><a href="{% url 'bo-equipe' %}">Équipe</a>{% icon "chevron_right" 14 %}<span aria-current="page">{{ profile.display_name }}</span></nav>
+<div class="title-row"><div><h1>{{ profile.display_name }}</h1><p>{{ profile.user.username }}, {{ profile.get_role_display }}{% if not profile.user.is_active %}, compte désactivé{% endif %}</p></div></div>
+{% if own %}
+  <div class="alert-box">{% icon "info" %}<span>C’est votre compte : un autre super admin doit le modifier. Votre mot de passe se change dans les paramètres.</span></div>
+{% else %}
+  <div class="cols cols-top">
+    <form class="box box-pad narrow-col" method="post">
+      {% csrf_token %}
+      <h2>Rôle</h2>
+      {% include "app/includes/_field.html" with field=form.role %}
+      <button class="btn btn-navy" type="submit" name="action" value="role">Enregistrer le rôle</button>
+    </form>
+    <section class="box box-pad narrow-col">
+      <h2>Accès</h2>
+      <form method="post">{% csrf_token %}<button class="btn btn-line btn-block" type="submit" name="action" value="lien">Nouveau lien de mot de passe</button></form>
+      <form method="post" data-confirm="Réinitialiser la double authentification de ce membre ?">{% csrf_token %}<button class="btn btn-line btn-block" type="submit" name="action" value="reset-2fa">Réinitialiser la double authentification</button></form>
+      <form method="post" data-confirm="{% if profile.user.is_active %}Désactiver ce compte ?{% else %}Réactiver ce compte ?{% endif %}">{% csrf_token %}
+        {% if profile.user.is_active %}<button class="btn btn-danger btn-block" type="submit" name="action" value="desactiver">Désactiver le compte</button>
+        {% else %}<button class="btn btn-wa btn-block" type="submit" name="action" value="reactiver">Réactiver le compte</button>{% endif %}
+      </form>
+    </section>
+  </div>
+{% endif %}
+<section class="box box-pad">
+  <h2>Dernières actions</h2>
+  <ul class="activity">
+    {% for entry in entries %}<li>{% icon entry.icon 18 %}<div>{{ entry.action }}<time>{{ entry.created_at|date:"j M Y, H:i" }}</time></div></li>{% empty %}<li class="muted">Aucune action.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

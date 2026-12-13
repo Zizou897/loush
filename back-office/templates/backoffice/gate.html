@@ -1,0 +1,37 @@
+{% load static custom_tags %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="same-origin">
+  <title>{% block title %}Connexion{% endblock %} · Administration LouhSira</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'app/assets/img/logo.svg' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'app/assets/css/louhsira.css' %}">
+  <link rel="stylesheet" href="{% static 'app/assets/css/agence.css' %}">
+  <link rel="stylesheet" href="{% static 'backoffice/css/backoffice.css' %}">
+</head>
+<body>
+  {# Même présentation que la connexion agence (agence.css : .access) : photo, très peu de texte, aucun défilement. #}
+  <main class="access">
+    <section class="access-brand">
+      {# Photo de démonstration : à remplacer par une photo libre de droits d'au moins 1600 x 1400 px. #}
+      <img class="access-photo" src="{% static 'app/assets/img/acces-agence.jpg' %}" alt="" width="1200" height="655" fetchpriority="high">
+      <div class="gate-logo"><img src="{% static 'app/assets/img/logo-clair.svg' %}" alt="" width="36" height="52"><div><strong>LouhSira</strong><span>ADMINISTRATION</span></div></div>
+      <div class="access-pitch">
+        <p class="access-eyebrow">Espace équipe LouhSira</p>
+        <h2>Chaque annonce est vérifiée avant d’être publiée.</h2>
+        <p>Biens, agences partenaires et commissions, au même endroit.</p>
+      </div>
+    </section>
+    <section class="access-panel" id="contenu">
+      <div class="access-box rise rise-2">
+        {% for message in messages %}<div class="alert-box {% if message.tags == 'error' %}alert-box-error{% endif %}" role="status">{{ message }}</div>{% endfor %}
+        {% block panel %}{% endblock %}
+      </div>
+    </section>
+  </main>
+  <script src="{% static 'backoffice/js/backoffice.js' %}" defer></script>
+</body>
+</html>

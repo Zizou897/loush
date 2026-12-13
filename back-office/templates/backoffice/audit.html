@@ -1,0 +1,35 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Journal d’audit{% endblock %}
+
+{% block content %}
+<div class="title-row">
+  <div><h1>Journal d’audit</h1><p>Toutes les décisions, dans l’ordre. Les entrées ne se modifient pas depuis l’administration.</p></div>
+  <a class="btn btn-line" href="{% url 'bo-journal-export' %}{% qs page=None %}">{% icon "download" %}Exporter</a>
+</div>
+<form class="toolbar" method="get">
+  <label class="search search-line">{% icon "search" 16 %}<input type="search" name="q" value="{{ request.GET.q }}" placeholder="Action, référence…" aria-label="Rechercher"></label>
+  <select class="select-sm" name="membre" aria-label="Membre" data-autosubmit><option value="">Tous les membres</option>{% for person in members %}<option value="{{ person.user_id }}" {% if request.GET.membre == person.user_id|stringformat:"s" %}selected{% endif %}>{{ person.display_name }}</option>{% endfor %}</select>
+  <button class="btn btn-line btn-sm" type="submit">Filtrer</button>
+</form>
+<div class="box table-box">
+  <table style="min-width:760px">
+    <thead><tr><th scope="col">Date</th><th scope="col">Membre</th><th scope="col">Action</th><th scope="col">Référence</th><th scope="col">Adresse IP</th></tr></thead>
+    <tbody>
+      {% for entry in results %}
+        <tr>
+          <td style="white-space:nowrap">{{ entry.created_at|date:"j M Y, H:i" }}</td>
+          <td class="strong">{{ entry.actor_name }}</td>
+          <td>{% if entry.url %}<a href="{{ entry.url }}" style="color:inherit">{{ entry.action }}</a>{% else %}{{ entry.action }}{% endif %}</td>
+          <td>{{ entry.reference|default:"—" }}</td>
+          <td class="muted">{{ entry.ip|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="empty-cell">Aucune entrée.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "backoffice/_pager.html" %}
+{% endblock %}

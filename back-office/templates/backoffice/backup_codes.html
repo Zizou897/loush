@@ -1,0 +1,13 @@
+{% extends "backoffice/gate.html" %}
+{% load custom_tags %}
+
+{% block title %}Codes de secours{% endblock %}
+
+{% block panel %}
+<div>
+  <h1>Vos codes de secours</h1>
+  <p>Notez-les maintenant : ils ne seront plus affichés. Chacun permet une seule connexion si vous perdez votre téléphone.</p>
+</div>
+<ul class="codes">{% for code in codes %}<li>{{ code }}</li>{% endfor %}</ul>
+<a class="btn btn-cta btn-lg btn-block" href="{% url 'bo-tableau' %}">{% icon "check" %}Je les ai notés, continuer</a>
+{% endblock %}

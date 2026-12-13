@@ -1,0 +1,39 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Demandes des visiteurs{% endblock %}
+
+{% block content %}
+<div class="title-row">
+  <div><h1>Demandes des visiteurs</h1><p>Tout ce qui est envoyé depuis le site public.</p></div>
+  <a class="btn btn-line" href="{% url 'bo-demandes-export' tab %}">{% icon "download" %}Exporter</a>
+</div>
+<nav class="tabs" aria-label="Type de demande">
+  {% for key, name, count in tabs %}<a href="?onglet={{ key }}" {% if tab == key %}aria-current="true"{% endif %}>{{ name }}<b>{{ count }}</b></a>{% endfor %}
+</nav>
+{% if tab == "visites" %}<p class="small muted">Chaque demande de visite est suivie par l’agence du bien depuis son espace.</p>{% endif %}
+<div class="box table-box">
+  <table style="min-width:820px">
+    <thead><tr>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}<th scope="col">Reçue le</th>{% if handled %}<th scope="col">Traitement</th>{% endif %}</tr></thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          {% for cell in row.cells %}<td>{{ cell|truncatechars:220 }}</td>{% endfor %}
+          <td class="small" style="white-space:nowrap">{{ row.item.created_at|date:"j M, H:i" }}</td>
+          {% if handled %}
+            <td>
+              <form method="post" action="{% url 'bo-demande-etat' tab row.item.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm {% if row.item.publish %}btn-tint{% else %}btn-line{% endif %}" type="submit">{% if row.item.publish %}{% icon "check" 14 %}Traitée{% else %}Marquer traitée{% endif %}</button>
+              </form>
+            </td>
+          {% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-cell">Rien pour le moment.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "backoffice/_pager.html" %}
+{% endblock %}

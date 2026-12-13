@@ -1,0 +1,26 @@
+{% extends "backoffice/gate.html" %}
+{% load custom_tags %}
+
+{% block panel %}
+<div>
+  <h1>Connexion</h1>
+  <p>Utilisez votre adresse professionnelle LouhSira.</p>
+</div>
+{% if error %}<div class="alert-box alert-box-error" role="alert">{{ error }}</div>{% endif %}
+<form class="form" method="post">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <label class="field"><span class="field-label">Adresse e-mail</span>
+    <span class="input-icon">{% icon "mail" %}<input type="email" name="email" value="{{ email }}" autocomplete="username" required autofocus></span>
+  </label>
+  <div class="field">
+    <label class="field-label" for="password">Mot de passe</label>
+    <span class="input-icon">{% icon "lock" %}<input type="password" name="password" id="password" autocomplete="current-password" required>
+      <button type="button" data-reveal="password" aria-label="Afficher le mot de passe">{% icon "eye" %}</button></span>
+    <span class="help">Mot de passe oublié ? Demandez un nouveau lien à un super admin.</span>
+  </div>
+  <label class="check"><input type="checkbox" name="remember" value="1" checked>Rester connecté 8 heures sur cet appareil</label>
+  <button class="btn btn-cta btn-lg btn-block" type="submit">{% icon "arrow_right" %}Se connecter</button>
+</form>
+<p class="access-note">{% icon "shield_check" 18 %}<span>Un code à 6 chiffres vous sera demandé ensuite.</span></p>
+{% endblock %}

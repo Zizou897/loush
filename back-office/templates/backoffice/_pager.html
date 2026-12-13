@@ -1,0 +1,11 @@
+{% load custom_tags %}
+<div class="between">
+  <span class="small muted strong">{% if results.paginator.count %}Affichage de {{ results.start_index }} à {{ results.end_index }} sur {{ results.paginator.count }}{% endif %}</span>
+  {% if results.has_other_pages %}
+    <nav class="row-wrap" aria-label="Pagination">
+      {% if results.has_previous %}<a class="btn btn-line btn-sm" href="{% qs page=results.previous_page_number %}">Précédent</a>{% endif %}
+      <span class="small strong">{{ results.number }} / {{ results.paginator.num_pages }}</span>
+      {% if results.has_next %}<a class="btn btn-line btn-sm" href="{% qs page=results.next_page_number %}">Suivant</a>{% endif %}
+    </nav>
+  {% endif %}
+</div>

@@ -1,0 +1,11 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block content %}
+<div class="empty">
+  <span class="icon-box">{% icon "lock" 22 %}</span>
+  <h1 class="h-3">Accès non autorisé pour votre rôle</h1>
+  <p>Votre rôle ({{ staff.get_role_display }}) ne donne pas accès à cette page. Un super admin peut le modifier.</p>
+  <a class="btn btn-line" href="{% url 'bo-tableau' %}">Retour au tableau de bord</a>
+</div>
+{% endblock %}

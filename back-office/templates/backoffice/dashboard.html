@@ -1,0 +1,99 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Tableau de bord{% endblock %}
+
+{% block content %}
+<div class="title-row">
+  <div>
+    <h1>Bonjour {{ staff.user.first_name|default:staff.display_name }}</h1>
+    {% now "l j F Y" as now_text %}
+    <p>{{ now_text|capfirst }}. {% if pending_count %}{{ pending_count }} annonce{{ pending_count|pluralize }} attend{{ pending_count|pluralize:"ent" }} une décision.{% else %}Aucune annonce en attente.{% endif %}</p>
+  </div>
+  {% if pending_count %}<a class="btn btn-cta" href="{% url 'bo-validation' %}">{% icon "clipboard_check" %}Valider les annonces</a>{% endif %}
+</div>
+
+<section class="box kpis" aria-label="Indicateurs">
+  <div class="kpi"><span>À valider</span><p><b>{{ pending_count }}</b></p><span class="note {% if late_count %}bad{% endif %}">dont {{ late_count }} depuis plus de 24 h</span></div>
+  <div class="kpi"><span>Délai moyen de validation</span><p><b>{{ average }}</b></p><span class="note">objectif : moins de 24 h</span></div>
+  <div class="kpi"><span>Annonces en ligne</span><p><b>{{ online|fcfa }}</b></p><span class="note good">+{{ online_week }} cette semaine</span></div>
+  <div class="kpi"><span>Agences actives</span><p><b>{{ agencies }}</b></p><span class="note">{{ onboarding }} en cours d’onboarding</span></div>
+  {% if can.finance %}
+    <div class="kpi"><span>Commissions du mois</span><p><b>{{ commissions|fcfa }}</b><small>FCFA</small></p>
+      <span class="note">{% if trend is not None %}{% if trend >= 0 %}+{% endif %}{{ trend }} % vs {{ previous_month|date:"F" }}{% else %}Rien le mois précédent{% endif %}</span></div>
+  {% endif %}
+</section>
+
+<div class="cols">
+  <section class="box wide" style="overflow:hidden" aria-labelledby="titre-file">
+    <div class="between" style="padding:20px 20px 14px">
+      <div><h2 id="titre-file">File de validation</h2><p class="small muted strong">Les plus anciennes d’abord</p></div>
+      <a class="link-more small" href="{% url 'bo-validation' %}">Voir toute la file{% icon "chevron_right" 16 %}</a>
+    </div>
+    <div class="table-box">
+      <table>
+        <thead><tr><th scope="col">Annonce</th><th scope="col">Contrôle</th><th scope="col">Soumise</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+        <tbody>
+          {% for row in queue %}
+            <tr>
+              <td>
+                <div class="cell-main">
+                  {% with cover=row.listing.cover %}{% if cover %}<img class="thumb" src="{{ cover.picture.url }}" alt="">{% else %}<span class="thumb">{% icon "image" %}</span>{% endif %}{% endwith %}
+                  <div><strong>{{ row.listing.titre_annonce }}</strong><small>{{ row.listing.agency.name|default:"Sans agence" }}, {{ row.listing.localite }}</small></div>
+                </div>
+              </td>
+              <td class="small strong">{{ row.done }} sur {{ row.total }}</td>
+              <td class="small strong {% if row.late %}bad{% endif %}">{% if row.listing.submitted_at %}il y a {{ row.listing.submitted_at|timesince }}{% else %}—{% endif %}</td>
+              <td class="right"><a class="btn btn-line btn-sm" href="{% url 'bo-examen' row.listing.pk %}">{% icon "eye" 15 %}Examiner</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="empty-cell">La file est vide.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="box box-pad narrow-col" aria-labelledby="titre-surveiller">
+    <h2 id="titre-surveiller">À surveiller</h2>
+    <ul class="watch">
+      {% if late_count %}
+        <li><span class="icon-box icon-box-cta">{% icon "clock" %}</span><div><strong>{{ late_count }} annonce{{ late_count|pluralize }} au-delà de 24 h</strong>
+          {% if oldest_unassigned %}<p>« {{ oldest_unassigned.titre_annonce }} » n’est assignée à personne.</p><a class="small strong" href="{% url 'bo-examen' oldest_unassigned.pk %}">Assigner maintenant</a>
+          {% else %}<a class="small strong" href="{% url 'bo-validation' %}?age=24h">Voir ces annonces</a>{% endif %}</div></li>
+      {% endif %}
+      {% if onboarding %}
+        <li><span class="icon-box">{% icon "building_2" %}</span><div><strong>{{ onboarding }} agence{{ onboarding|pluralize }} en onboarding</strong><p>{{ to_check }} dossier{{ to_check|pluralize }} à vérifier.</p><a class="small strong" href="{% url 'bo-agences' %}?statut=onboarding">Ouvrir les dossiers</a></div></li>
+      {% endif %}
+      {% if can.finance and late_invoices %}
+        <li><span class="icon-box icon-box-cta">{% icon "receipt" %}</span><div><strong>{{ late_invoices|length }} commission{{ late_invoices|length|pluralize }} en retard</strong><p>{{ late_invoices.0.agency.name }}, facture de {{ late_invoices.0.commission|fcfa }} FCFA.</p><a class="small strong" href="{% url 'bo-facture' late_invoices.0.pk %}">Voir la facture</a></div></li>
+      {% endif %}
+      {% if not late_count and not onboarding and not late_invoices %}<li class="muted">Rien à signaler.</li>{% endif %}
+    </ul>
+  </section>
+</div>
+
+<div class="cols">
+  <section class="box box-pad wide" aria-labelledby="titre-demandes">
+    <div class="between">
+      <div><h2 id="titre-demandes">Demandes de visite par jour</h2><p class="small muted strong">14 derniers jours</p></div>
+      <span class="pill pill-soft">{{ demand_total }} au total</span>
+    </div>
+    <div class="bars" role="img" aria-label="{{ demand_total }} demandes de visite sur 14 jours">
+      {% for day in days %}<div class="{% if day.today %}today{% endif %}" title="{{ day.full }} : {{ day.value }}">{% if day.value %}{{ day.value }}{% endif %}<i style="height:{{ day.height }}%"></i></div>{% endfor %}
+    </div>
+    <div class="bars-labels" aria-hidden="true">{% for day in days %}<span>{{ day.label }}</span>{% endfor %}</div>
+  </section>
+
+  <section class="box box-pad narrow-col" aria-labelledby="titre-activite">
+    <h2 id="titre-activite">Activité récente</h2>
+    <ul class="activity">
+      {% for entry in activity %}
+        <li><span class="avatar mini-avatar" aria-hidden="true">{{ entry.actor_name|initiales }}</span><div><strong>{{ entry.actor_name }}</strong> {% if entry.url %}<a href="{{ entry.url }}" style="color:inherit;text-decoration:none">{{ entry.action }}</a>{% else %}{{ entry.action }}{% endif %}<time>il y a {{ entry.created_at|timesince }}</time></div></li>
+      {% empty %}
+        <li class="muted">Aucune décision enregistrée pour le moment.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Commissions{% endblock %}
+
+{% block content %}
+<div class="title-row">
+  <div><h1>Commissions</h1><p>Revenus des locations et ventes conclues via LouhSira.</p></div>
+  <div class="row-wrap">
+    <a class="btn btn-line" href="{% url 'bo-commissions-export' %}{% qs page=None %}">{% icon "download" %}Exporter pour Excel</a>
+    {% if late_count %}<a class="btn btn-cta" href="?statut=retard">{% icon "message_circle" %}Relancer les retards ({{ late_count }})</a>{% endif %}
+  </div>
+</div>
+
+<section class="box kpis">
+  <div class="kpi"><span>Commissions de {{ month|date:"F" }}</span><p><b>{{ total|fcfa }}</b><small>FCFA</small></p><span class="note">{% if trend is not None %}{% if trend >= 0 %}+{% endif %}{{ trend }} % vs mois précédent{% else %}Rien le mois précédent{% endif %}</span></div>
+  <div class="kpi"><span>Encaissé</span><p><b class="good">{{ collected|fcfa }}</b><small>FCFA</small></p><span class="note">{{ rate_collected }} % du total</span></div>
+  <div class="kpi"><span>À encaisser</span><p><b>{{ outstanding|fcfa }}</b><small>FCFA</small></p><span class="note {% if late_total %}bad{% endif %}">dont {{ late_total|fcfa }} en retard (tous mois)</span></div>
+  <div class="kpi"><span>Transactions conclues</span><p><b>{{ concluded }}</b></p><span class="note">{{ locations }} location{{ locations|pluralize }}, {{ sales }} vente{{ sales|pluralize }}</span></div>
+</section>
+
+<section class="box box-pad">
+  <div><h2>Barème de commission</h2><p class="small muted strong">Appliqué à toutes les agences, modifiable par un super admin. Frais d’entrée agence : 0 FCFA.</p></div>
+  {% if can.rates %}
+    <form class="form" method="post" action="{% url 'bo-bareme' %}">
+      {% csrf_token %}
+      <div class="fields">
+        {% include "app/includes/_field.html" with field=rate_form.location_pct %}
+        {% include "app/includes/_field.html" with field=rate_form.vente_pct %}
+        {% include "app/includes/_field.html" with field=rate_form.invoice_days %}
+      </div>
+      <div><button class="btn btn-line btn-sm" type="submit">Enregistrer le barème</button></div>
+    </form>
+  {% else %}
+    <dl class="facts-grid">
+      <div><dt>Location</dt><dd>{{ rates.location_pct }} % du premier loyer</dd></div>
+      <div><dt>Vente</dt><dd>{{ rates.vente_pct }} % du prix</dd></div>
+      <div><dt>Délai de paiement</dt><dd>{{ rates.invoice_days }} jours</dd></div>
+    </dl>
+  {% endif %}
+</section>
+
+<form class="toolbar" method="get">
+  <label class="search search-line">{% icon "search" 16 %}<input type="search" name="q" value="{{ request.GET.q }}" placeholder="Bien, agence, facture…" aria-label="Rechercher"></label>
+  <input class="select-sm" type="month" name="mois" value="{{ request.GET.mois }}" aria-label="Période" data-autosubmit>
+  <select class="select-sm" name="type" aria-label="Type" data-autosubmit><option value="">Type : tous</option><option value="location" {% if request.GET.type == "location" %}selected{% endif %}>Location</option><option value="vente" {% if request.GET.type == "vente" %}selected{% endif %}>Vente</option></select>
+  <select class="select-sm" name="statut" aria-label="Statut" data-autosubmit><option value="">Statut : tous</option>{% for value, label in statuses %}<option value="{{ value }}" {% if request.GET.statut == value %}selected{% endif %}>{{ label }}</option>{% endfor %}<option value="retard" {% if request.GET.statut == "retard" %}selected{% endif %}>En retard</option></select>
+  <button class="btn btn-line btn-sm" type="submit">Filtrer</button>
+</form>
+
+<div class="box table-box">
+  <table style="min-width:1040px">
+    <thead><tr><th scope="col">Date</th><th scope="col">Bien</th><th scope="col">Agence</th><th scope="col">Type</th><th scope="col" class="right">Montant</th><th scope="col" class="right">Commission</th><th scope="col">Statut</th><th scope="col" class="right">Actions</th></tr></thead>
+    <tbody>
+      {% for commission, reminder in rows %}
+        <tr>
+          <td style="white-space:nowrap">{{ commission.concluded_on|date:"j M" }}</td>
+          <th scope="row">{{ commission.listing_label }}<small>{{ commission.reference }}</small></th>
+          <td>{{ commission.agency.name }}</td>
+          <td>{{ commission.get_kind_display }}</td>
+          <td class="right">{{ commission.amount|fcfa }}</td>
+          <td class="right"><strong>{{ commission.commission|fcfa }}</strong><small>{{ commission.rate }} %</small></td>
+          <td>{% if commission.is_late %}<span class="pill pill-dot pill-red">En retard</span>{% elif commission.status == "encaissee" %}<span class="pill pill-dot pill-green">Encaissée</span>{% elif commission.status == "facturee" %}<span class="pill pill-dot pill-amber">Facturée</span>{% elif commission.status == "annulee" %}<span class="pill pill-soft">Annulée</span>{% else %}<span class="pill pill-dot pill-cta">À facturer</span>{% endif %}</td>
+          <td class="right">
+            <div class="actions">
+              {% if commission.status == "a_facturer" %}
+                <form class="actions" method="post" action="{% url 'bo-commission' commission.pk %}">
+                  {% csrf_token %}
+                  <input class="select-sm" style="width:72px" type="text" inputmode="decimal" name="rate" value="{{ commission.rate }}" aria-label="Taux en %">
+                  <button class="btn btn-navy btn-sm" type="submit" name="action" value="facturer">Facturer</button>
+                  <button class="icon-btn" type="submit" name="action" value="annuler" aria-label="Annuler cette commission" title="Annuler">{% icon "x" 15 %}</button>
+                </form>
+              {% elif commission.invoice_number %}
+                <a class="btn btn-line btn-sm" href="{% url 'bo-facture' commission.pk %}">{% icon "file_text" 15 %}Facture</a>
+                {% if reminder %}<a class="icon-btn icon-btn-send" href="{{ reminder }}" target="_blank" rel="noopener" aria-label="Relancer sur WhatsApp">{% icon "message_circle" 15 %}</a>{% endif %}
+                {% if commission.status == "facturee" %}<form method="post" action="{% url 'bo-commission' commission.pk %}" data-confirm="Confirmer l’encaissement de cette facture ?">{% csrf_token %}<button class="btn btn-wa btn-sm" type="submit" name="action" value="encaisser">Encaissée</button></form>{% endif %}
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="empty-cell">Aucune transaction. Une commission est créée quand un bien diffusé est marqué loué ou vendu.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "backoffice/_pager.html" %}
+{% endblock %}

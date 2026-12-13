@@ -1,0 +1,37 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Facturation{% endblock %}
+
+{% block content %}
+<div class="title-row"><div><h1>Facturation</h1><p>{{ open_total|fcfa }} FCFA facturés en attente de paiement.</p></div></div>
+<form class="toolbar" method="get">
+  <label class="search search-line">{% icon "search" 16 %}<input type="search" name="q" value="{{ request.GET.q }}" placeholder="Numéro, agence, bien…" aria-label="Rechercher une facture"></label>
+  <select class="select-sm" name="statut" aria-label="Statut" data-autosubmit><option value="">Toutes</option><option value="facturee" {% if request.GET.statut == "facturee" %}selected{% endif %}>À encaisser</option><option value="retard" {% if request.GET.statut == "retard" %}selected{% endif %}>En retard</option><option value="encaissee" {% if request.GET.statut == "encaissee" %}selected{% endif %}>Encaissées</option></select>
+  <button class="btn btn-line btn-sm" type="submit">Filtrer</button>
+</form>
+<div class="box table-box">
+  <table style="min-width:860px">
+    <thead><tr><th scope="col">Facture</th><th scope="col">Agence</th><th scope="col">Émise</th><th scope="col">Échéance</th><th scope="col" class="right">Montant (FCFA)</th><th scope="col">Statut</th><th scope="col" class="right">Actions</th></tr></thead>
+    <tbody>
+      {% for item, reminder in rows %}
+        <tr>
+          <th scope="row"><a href="{% url 'bo-facture' item.pk %}">{{ item.invoice_number }}</a><small>{{ item.listing_label }}</small></th>
+          <td>{{ item.agency.name }}</td>
+          <td>{{ item.invoiced_on|date:"j M" }}</td>
+          <td class="{% if item.is_late %}bad strong{% endif %}">{{ item.due_on|date:"j M" }}</td>
+          <td class="right strong">{{ item.commission|fcfa }}</td>
+          <td>{% if item.is_late %}<span class="pill pill-dot pill-red">En retard</span>{% elif item.status == "encaissee" %}<span class="pill pill-dot pill-green">Encaissée</span>{% else %}<span class="pill pill-dot pill-amber">À encaisser</span>{% endif %}</td>
+          <td class="right"><div class="actions">
+            {% if reminder %}<a class="btn btn-line btn-sm" href="{{ reminder }}" target="_blank" rel="noopener">{% icon "message_circle" 15 %}Relancer</a>{% endif %}
+            {% if item.status == "facturee" %}<form method="post" action="{% url 'bo-commission' item.pk %}" data-confirm="Confirmer l’encaissement de cette facture ?">{% csrf_token %}<input type="hidden" name="next" value="factures"><button class="btn btn-wa btn-sm" type="submit" name="action" value="encaisser">Encaissée</button></form>{% endif %}
+          </div></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-cell">Aucune facture.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "backoffice/_pager.html" %}
+{% endblock %}

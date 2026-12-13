@@ -1,0 +1,34 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Annonces en ligne{% endblock %}
+
+{% block content %}
+<div class="title-row"><div><h1>Annonces en ligne</h1><p>{{ total }} annonce{{ total|pluralize }} publiée{{ total|pluralize }}, dont {{ visible }} visible{{ visible|pluralize }} sur le site (les biens loués, vendus ou d’agences suspendues sont masqués).</p></div></div>
+<form class="toolbar" method="get">
+  <label class="search search-line">{% icon "search" 16 %}<input type="search" name="q" value="{{ request.GET.q }}" placeholder="Titre, référence, agence…" aria-label="Rechercher"></label>
+  <select class="select-sm" name="agence" aria-label="Agence" data-autosubmit><option value="">Agence : toutes</option>{% for agency in agencies %}<option value="{{ agency.pk }}" {% if request.GET.agence == agency.pk|stringformat:"s" %}selected{% endif %}>{{ agency.name }}</option>{% endfor %}</select>
+  <button class="btn btn-line btn-sm" type="submit">Filtrer</button>
+</form>
+<div class="box table-box">
+  <table style="min-width:900px">
+    <thead><tr><th scope="col">Annonce</th><th scope="col">Agence</th><th scope="col">Prix (FCFA)</th><th scope="col">Publiée</th><th scope="col" class="right">Vues</th><th scope="col">État</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>
+      {% for listing in results %}
+        <tr>
+          <td><div class="cell-main">{% with cover=listing.cover %}{% if cover %}<img class="thumb" src="{{ cover.picture.url }}" alt="">{% else %}<span class="thumb">{% icon "image" %}</span>{% endif %}{% endwith %}<div><a href="{% url 'bo-examen' listing.pk %}">{{ listing.titre_annonce }}</a><small>{{ listing.reference }}, {{ listing.localite }}</small></div></div></td>
+          <td>{{ listing.agency.name|default:"—" }}</td>
+          <td class="strong">{{ listing.prix_propriete|fcfa }}</td>
+          <td>{{ listing.published_at|date:"j M Y"|default:"—" }}<small>{% if listing.verified_at %}Vérifiée{% else %}Sans badge{% endif %}</small></td>
+          <td class="right">{{ listing.vues }}</td>
+          <td>{% if listing.agency and not listing.agency.publish %}<span class="pill pill-red">Agence suspendue</span>{% elif listing.disponibilite == "loue" or listing.disponibilite == "vendu" %}<span class="pill pill-soft">{{ listing.get_disponibilite_display }}</span>{% else %}<span class="pill pill-dot pill-green">Visible</span>{% endif %}</td>
+          <td class="right"><a class="btn btn-line btn-sm" href="{% url 'bo-examen' listing.pk %}">Ouvrir</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-cell">Aucune annonce.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "backoffice/_pager.html" %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "backoffice/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Recherche{% endblock %}
+
+{% block content %}
+<div class="title-row"><div><h1>Résultats pour « {{ query }} »</h1></div></div>
+<section class="box table-box">
+  <table>
+    <thead><tr><th scope="col">Annonce</th><th scope="col">Agence</th><th scope="col">État</th></tr></thead>
+    <tbody>
+      {% for listing in listings %}
+        <tr><th scope="row"><a href="{% url 'bo-examen' listing.pk %}">{{ listing.titre_annonce }}</a><small>{{ listing.reference }}, {{ listing.localite }}</small></th><td>{{ listing.agency.name|default:"—" }}</td><td>{% if listing.publish %}<span class="pill pill-green">En ligne</span>{% else %}<span class="pill pill-soft">{{ listing.get_moderation_display }}</span>{% endif %}</td></tr>
+      {% empty %}
+        <tr><td colspan="3" class="empty-cell">Aucune annonce.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% if agencies %}
+  <section class="box box-pad"><h2>Agences</h2><ul class="stack">{% for agency in agencies %}<li><a class="strong" href="{% url 'bo-agence' agency.pk %}">{{ agency.name }}</a> <span class="muted small">{{ agency.city }}</span></li>{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

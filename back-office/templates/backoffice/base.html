@@ -1,0 +1,78 @@
+{% load static custom_tags %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Administration{% endblock %} · LouhSira</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'app/assets/img/logo.svg' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'app/assets/css/louhsira.css' %}">
+  <link rel="stylesheet" href="{% static 'app/assets/css/agence.css' %}">
+  <link rel="stylesheet" href="{% static 'backoffice/css/backoffice.css' %}">
+</head>
+<body class="agency">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <div class="shell">
+    <nav class="side" id="side" aria-label="Administration LouhSira">
+      <a class="brand" href="{% url 'bo-tableau' %}"><img src="{% static 'app/assets/img/logo-clair.svg' %}" alt=""><span><span>LouhSira</span><small>ADMINISTRATION</small></span></a>
+      <button class="side-toggle" type="button" data-toggle="#side" aria-expanded="false" aria-label="Menu">{% icon "menu" 24 %}</button>
+      <div class="side-group">
+        <span>Modération</span>
+        <a class="side-link" href="{% url 'bo-tableau' %}" {% if active == "tableau" %}aria-current="page"{% endif %}>{% icon "layout_dashboard" %}<span>Tableau de bord</span></a>
+        <a class="side-link" href="{% url 'bo-validation' %}" {% if active == "validation" %}aria-current="page"{% endif %}>{% icon "clipboard_check" %}<span>Validation des annonces</span>{% if nav_pending %}<span class="count count-hot">{{ nav_pending }}</span>{% endif %}</a>
+        <a class="side-link" href="{% url 'bo-en-ligne' %}" {% if active == "en-ligne" %}aria-current="page"{% endif %}>{% icon "globe" %}<span>Annonces en ligne</span></a>
+      </div>
+      <div class="side-group">
+        <span>Partenaires</span>
+        <a class="side-link" href="{% url 'bo-agences' %}" {% if active == "agences" %}aria-current="page"{% endif %}>{% icon "building_2" %}<span>Agences</span>{% if nav_applications %}<span class="count count-hot">{{ nav_applications }}</span>{% endif %}</a>
+        {% if can.demands %}<a class="side-link" href="{% url 'bo-demandes' %}" {% if active == "demandes" %}aria-current="page"{% endif %}>{% icon "inbox" %}<span>Demandes des visiteurs</span></a>{% endif %}
+      </div>
+      {% if can.finance %}
+        <div class="side-group">
+          <span>Finance</span>
+          <a class="side-link" href="{% url 'bo-commissions' %}" {% if active == "commissions" %}aria-current="page"{% endif %}>{% icon "wallet" %}<span>Commissions</span></a>
+          <a class="side-link" href="{% url 'bo-facturation' %}" {% if active == "facturation" %}aria-current="page"{% endif %}>{% icon "receipt" %}<span>Facturation</span>{% if nav_late %}<span class="count">{{ nav_late }}</span>{% endif %}</a>
+        </div>
+      {% endif %}
+      <div class="side-group">
+        <span>Système</span>
+        <a class="side-link" href="{% url 'bo-equipe' %}" {% if active == "equipe" %}aria-current="page"{% endif %}>{% icon "user_round_cog" %}<span>Équipe et rôles</span></a>
+        {% if can.audit %}<a class="side-link" href="{% url 'bo-journal' %}" {% if active == "journal" %}aria-current="page"{% endif %}>{% icon "history" %}<span>Journal d’audit</span></a>{% endif %}
+        <a class="side-link" href="{% url 'bo-parametres' %}" {% if active == "parametres" %}aria-current="page"{% endif %}>{% icon "settings" %}<span>Paramètres</span></a>
+      </div>
+      <div class="side-foot">
+        <div class="side-note"><strong>{% icon "shield_check" 16 %}Accès sécurisé</strong>Double authentification active. Chaque décision est enregistrée dans le journal d’audit.</div>
+        <div class="side-user">
+          <span class="avatar" aria-hidden="true">{{ staff.initials }}</span>
+          <div><strong>{{ staff.display_name }}</strong><small>{{ staff.get_role_display }}</small></div>
+          <form method="post" action="{% url 'bo-deconnexion' %}">
+            {% csrf_token %}
+            <button type="submit" aria-label="Se déconnecter">{% icon "log_out" %}</button>
+          </form>
+        </div>
+      </div>
+    </nav>
+
+    <div class="workspace">
+      <header class="topbar">
+        <form class="search" action="{% url 'bo-recherche' %}" method="get" role="search">
+          {% icon "search" %}
+          <input type="search" name="q" aria-label="Rechercher" placeholder="Rechercher une annonce, une agence, une référence…" value="{% if request.resolver_match.url_name == 'bo-recherche' %}{{ query }}{% endif %}">
+        </form>
+        <span class="spacer"></span>
+        <span class="env {% if environment != 'Production' %}env-demo{% endif %}">{{ environment }}</span>
+        <a class="topbar-link" href="{{ site_url }}/" target="_blank" rel="noopener">{% icon "external_link" %}Voir le site</a>
+        <a class="bell {% if nav_pending %}has-news{% endif %}" href="{% url 'bo-validation' %}" aria-label="Annonces en attente : {{ nav_pending }}">{% icon "bell" 20 %}</a>
+      </header>
+      <main class="content" id="contenu">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% include "app/includes/_messages.html" %}
+  <script src="{% static 'app/assets/js/louhsira.js' %}" defer></script>
+  <script src="{% static 'backoffice/js/backoffice.js' %}" defer></script>
+</body>
+</html>

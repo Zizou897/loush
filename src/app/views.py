@@ -30,19 +30,11 @@ def home(request):
     if tab not in dict(engine.TRANSACTIONS):
         tab = "louer"
     listings = engine.public_listings()
-    featured = (
-        engine.by_transaction(listings, "louer")
-        .filter(verified_at__isnull=False)
-        .exclude(pictures=None)
-        .order_by("-verified_at", "-pk")
-        .first()
-    )
     context = {
         "page": "LouhSira · Le bon logement à Ouagadougou",
         "nav": "louer",
         "tab": tab,
         "tabs": engine.TRANSACTIONS,
-        "featured": featured,
         "listings": engine.by_transaction(listings, tab).order_by("-created_at", "-pk")[:8],
         "total": listings.count(),
         "verified_total": listings.filter(verified_at__isnull=False).count(),

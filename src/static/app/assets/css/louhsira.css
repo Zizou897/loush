@@ -135,6 +135,18 @@ address { font-style: normal; }
 
 /* ---------- Héros ---------- */
 .hero { position: relative; overflow: hidden; background: var(--navy); color: #fff; }
+/* Photo de fond immersive : image + voile bleu LouhSira, lente respiration (transform seul) */
+.hero:has(.hero-photo) { isolation: isolate; }
+.hero-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; transform-origin: 50% 50%; animation: hero-fade 1.2s ease-out both, hero-drift 26s ease-in-out 1.2s infinite alternate; will-change: transform; }
+.hero-veil { position: absolute; inset: 0; z-index: -1; pointer-events: none; background:
+  radial-gradient(ellipse 75% 70% at 50% 46%, rgba(28,23,71,.80) 0%, rgba(28,23,71,.58) 55%, rgba(28,23,71,.30) 100%),
+  linear-gradient(180deg, rgba(19,15,51,.62) 0%, rgba(19,15,51,0) 22%, rgba(19,15,51,0) 70%, rgba(19,15,51,.55) 100%); }
+@keyframes hero-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hero-drift { from { transform: scale(1.02) translate3d(0, 0, 0); } to { transform: scale(1.08) translate3d(-.8%, -.6%, 0); } }
+@media (max-width: 960px) {
+  .hero-photo { object-position: 58% 60%; }
+  .hero-veil { background: linear-gradient(180deg, rgba(28,23,71,.84) 0%, rgba(41,35,99,.66) 55%, rgba(19,15,51,.84) 100%); }
+}
 .hero-shape { position: absolute; right: 0; bottom: 0; max-width: 62%; height: auto; pointer-events: none; fill: var(--orange); }
 .hero-inner { position: relative; padding-bottom: clamp(1.25rem, 5svh, 4rem); }
 .hero .lead { color: var(--lilac); }
@@ -543,6 +555,51 @@ address { font-style: normal; }
 }
 @media (min-width: 641px) and (max-height: 680px) {
   .hero-chips, .hero-card-label, .hero-card .byline { display: none; }
+}
+
+/* ---------- Héros centré (accueil) ---------- */
+.hero-center .hero-grid { justify-content: center; }
+.hero-center .h-display { text-wrap: balance; }
+.hero-center .hero-shape { max-width: 42%; }
+.hero-center .hero-main { flex: 0 1 60rem; align-items: center; text-align: center; margin-inline: auto; }
+.hero-center .hero-note { align-self: center; background: rgba(255,255,255,.14); backdrop-filter: blur(6px); color: #fff; }
+.hero-center .lead { max-width: 40rem; color: #e9e7f7; }
+.hero-center .finder { width: 100%; max-width: 54rem; text-align: left; }
+.hero-center .finder-tabs { justify-content: center; }
+.hero-center .hero-assure, .hero-center .hero-chips { justify-content: center; color: #e9e7f7; }
+.hero-center .hero-chips > span { color: #cfcbe8; }
+.hero-center .hero-help { margin: 0; }
+.hero-audience { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.625rem; margin: 0; font-size: 0.9375rem; color: #e9e7f7; }
+.hero-audience a { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 44px; color: #fff; font-weight: 700; text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 2px; text-underline-offset: 5px; transition: color .2s; }
+.hero-audience a:hover { color: var(--orange); }
+@media (min-width: 641px) {
+  .hero-center .h-display { font-size: clamp(1.875rem, min(3.5vw, 5.2svh), 3.125rem); }
+  .hero-center .lead { font-size: clamp(.9375rem, 1.9svh, 1.125rem); }
+}
+
+/* Mobile d'abord : la recherche tient dans l'écran sans défiler */
+@media (max-width: 640px) {
+  .hero-center .hero-inner { padding-bottom: 20px; }
+  .hero-center .hero-grid { margin-top: 4px; }
+  .hero-center .hero-main { gap: 14px; }
+  .hero-center .hero-note { font-size: 12px; padding: 5px 12px 5px 9px; }
+  .hero-center .h-display { font-size: clamp(1.625rem, 7.4vw, 1.875rem); line-height: 1.1; }
+  .hero-center .lead { font-size: 14.5px; line-height: 1.5; }
+  .hero-center .finder { border-radius: 16px; }
+  .hero-center .finder-tabs { padding: 0 8px; }
+  .hero-center .finder-tabs span { padding: 10px 8px; font-size: 15px; }
+  .hero-center .finder-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
+  .hero-center .finder-field { padding: 6px 10px; border-radius: 10px; }
+  .hero-center .finder-field > span { font-size: 11px; }
+  .hero-center .finder-field select, .hero-center .finder-field input { font-size: 15px; }
+  .hero-center .finder-row .btn { min-height: 48px; font-size: 15px; padding: 0 12px; white-space: nowrap; }
+  .hero-center .finder-row .btn .i { display: none; }
+  .hero-center .hero-assure, .hero-center .hero-chips { display: none; }
+  .hero-center .hero-audience { font-size: 14px; }
+  .hero-center .hero-shape { max-width: 70%; opacity: .85; }
+}
+@media (max-width: 380px) {
+  .hero-center .finder-field select, .hero-center .finder-field input { font-size: 14px; }
 }
 
 /* ---------- Cartes : habillage des contrôles Leaflet ---------- */

@@ -132,12 +132,13 @@ class MarketplaceTests(BaseCase):
 
 
 class HeroAndLoginTests(BaseCase):
-    def test_home_hero_uses_real_counts_and_offers_help(self):
+    def test_home_hero_uses_real_counts_and_invites_partners(self):
         response = self.client.get(reverse("welcome"))
         self.assertEqual(response.context["total"], Proprietes.objects.public().count())
         self.assertContains(response, "en ligne")
         self.assertContains(response, "Voir les biens")
-        self.assertContains(response, "https://wa.me/")
+        self.assertContains(response, "Devenir partenaire")
+        self.assertContains(response, reverse("agence"))
         # Aucun bien visité : on n'affiche pas un chiffre qui n'existe pas
         self.assertEqual(response.context["verified_total"], 0)
         self.assertNotContains(response, "par notre équipe")

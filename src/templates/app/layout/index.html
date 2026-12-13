@@ -4,7 +4,9 @@
 {% block header %}{% endblock %}
 
 {% block content %}
-<section class="hero" aria-label="Recherche">
+<section class="hero hero-center" aria-label="Recherche">
+  <img class="hero-photo" src="{% static 'app/assets/img/hero-fond.jpg' %}" alt="" width="2000" height="1092" fetchpriority="high" decoding="async">
+  <div class="hero-veil" aria-hidden="true"></div>
   <svg class="hero-shape" viewBox="0 0 740 700" width="740" height="700" aria-hidden="true"><path d="M0 700 L740 272.7 L740 502.7 L398.4 700 Z"></path></svg>
   <header class="on-dark" style="position:relative">{% include "app/includes/_nav.html" with dark=True %}</header>
 
@@ -60,62 +62,12 @@
           </nav>
         {% endif %}
 
-        <p class="hero-help rise rise-4">
-          <a href="https://wa.me/{{ site.phone_digits }}?text={{ 'Bonjour LouhSira, je cherche un logement à Ouagadougou.'|urlencode }}" target="_blank" rel="noopener">{% icon "message_circle" 18 %}<span>Besoin d’aide pour choisir ? <u>Écrivez-nous sur WhatsApp</u></span></a>
+        <p class="hero-audience rise rise-4">
+          Vous êtes une agence ou un propriétaire ?
+          <a href="{% url 'agence' %}">Devenir partenaire{% icon "arrow_right" 15 %}</a>
         </p>
       </div>
 
-      {% if featured %}
-        <div class="hero-side hero-side-in">
-          <p class="hero-card-label">{% icon "sparkles" 15 %}Dernier bien vérifié</p>
-          <article class="hero-card card">
-            <div class="media">
-              <img src="{{ featured.cover.picture.url }}" alt="{{ featured.titre_annonce }}">
-              <div class="media-top">
-                <span class="pill pill-white">{% icon "shield_check" 14 %}Vérifié le {{ featured.verified_at|date:"j M Y" }}</span>
-                <button type="button" class="fav" data-fav="{{ featured.pk }}" aria-pressed="false" aria-label="Ajouter aux favoris">{% icon "heart" %}</button>
-              </div>
-              <div class="media-bottom">
-                <span class="pill pill-glass">{% icon "camera" 14 %}{{ featured.photos|length }} photo{{ featured.photos|length|pluralize }}</span>
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="between">
-                <p class="price price-lg"><b>{{ featured.prix_propriete|fcfa }}</b><small>FCFA / mois</small></p>
-                <span class="pill pill-tint">{{ featured.type_propriete }}</span>
-              </div>
-              {% if featured.caution_mois or featured.avance_mois %}
-                <p class="small muted hero-caution">Caution {{ featured.caution_mois|default:0 }} mois, avance {{ featured.avance_mois|default:0 }} mois</p>
-              {% endif %}
-              <h2 class="card-title"><a href="{{ featured.get_absolute_url }}">{{ featured.titre_annonce }}</a></h2>
-              <p class="place">{% icon "map_pin" 15 %}{{ featured.lieu }}</p>
-              {% if featured.agency %}
-                <div class="byline"><span class="avatar" aria-hidden="true">{{ featured.agency.initials }}</span>
-                  <span><strong>{{ featured.agency.name }}</strong><br><span class="muted small">Agence partenaire{% if featured.agency.response_time %}, répond en {{ featured.agency.response_time }} en moyenne{% endif %}</span></span>
-                </div>
-              {% endif %}
-              <a class="btn btn-navy btn-block" href="{{ featured.get_absolute_url }}">Voir le bien{% icon "arrow_right" 18 %}</a>
-            </div>
-          </article>
-        </div>
-      {% else %}
-        <div class="hero-side hero-side-in">
-          <p class="hero-card-label">{% icon "sparkles" 15 %}Sélection LouhSira</p>
-          <article class="hero-card card">
-            <div class="media">
-              <img src="{% static 'app/assets/img/hero-bien.jpg' %}" alt="Villa à Ouagadougou" width="1200" height="655">
-              <div class="media-top">
-                <span class="pill pill-white">{% icon "shield_check" 14 %}Biens vérifiés</span>
-              </div>
-            </div>
-            <div class="card-body">
-              <h2 class="card-title">Des logements visités avant d’être publiés</h2>
-              <p class="place">{% icon "map_pin" 15 %}Ouagadougou, Burkina Faso</p>
-              <a class="btn btn-navy btn-block" href="{% url 'catalogue' %}">Voir les biens{% icon "arrow_right" 18 %}</a>
-            </div>
-          </article>
-        </div>
-      {% endif %}
     </div>
   </div>
 </section>

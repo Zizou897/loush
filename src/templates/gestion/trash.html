@@ -1,0 +1,49 @@
+{% extends "gestion/base.html" %}
+{% load custom_tags %}
+
+{% block title %}Corbeille{% endblock %}
+
+{% block content %}
+<div class="title-row">
+  <div><h1>Corbeille</h1><p>Les biens supprimés ne sont plus sur la marketplace. Ils restent ici {{ days }} jours, puis sont effacés définitivement. Restaurez-les avant l’échéance pour les récupérer.</p></div>
+  <a class="btn btn-line" href="{% url 'agence-biens' %}">{% icon "arrow_left" 16 %}Retour aux biens</a>
+</div>
+
+<div class="box table-box">
+  <table style="min-width:760px">
+    <caption class="sr-only">Biens à la corbeille</caption>
+    <thead>
+      <tr><th scope="col">Bien</th><th scope="col">Prix (FCFA)</th><th scope="col">Supprimé le</th><th scope="col">Suppression définitive</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+        <tr>
+          <td>
+            <div class="cell-main">
+              {% with cover=item.cover %}
+                {% if cover %}<img class="thumb" src="{{ cover.picture.url }}" alt="">{% else %}<span class="thumb" aria-hidden="true">{% icon "image" %}</span>{% endif %}
+              {% endwith %}
+              <div><strong>{{ item.titre_annonce }}</strong><small>{{ item.reference }}, {{ item.localite }}</small></div>
+            </div>
+          </td>
+          <td><strong>{{ item.prix_propriete|fcfa }}</strong></td>
+          <td>{{ item.deleted_at|date:"j M Y" }}</td>
+          <td>
+            {% with left=item.trash_days_left %}
+              <span class="pill pill-dot {% if left <= 5 %}pill-red{% else %}pill-soft{% endif %}">{% if left == 0 %}Aujourd’hui{% else %}Dans {{ left }} jour{{ left|pluralize }}{% endif %}</span>
+            {% endwith %}
+          </td>
+          <td class="right">
+            <form method="post" action="{% url 'agence-bien-restaurer' item.pk %}">
+              {% csrf_token %}
+              <button class="btn btn-line btn-sm" type="submit">{% icon "rotate_ccw" 14 %}Restaurer</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="empty-cell">La corbeille est vide.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

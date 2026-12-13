@@ -18,7 +18,7 @@ from django.utils import formats, timezone
 from django.views.decorators.http import require_POST
 
 from core.utils import whatsapp_digits
-from propriete.models import Proprietaire, Proprietes
+from propriete.models import TRASH_DAYS, Proprietaire, Proprietes
 from propriete.moderation import submit_listing
 from reserves.models import LEAD_STATUS_CHOICES, Reservation
 
@@ -123,6 +123,9 @@ def _render(request, template, active, context=None):
         "member": request.member,
         "active": active,
         "nav_listings": _listings(request.agency).count(),
+        "nav_trash": Proprietes.with_trash.filter(
+            agency=request.agency, deleted_at__isnull=False
+        ).count(),
         "nav_unpaid": len(services.arrears(request.agency)),
         "nav_leads": _leads(request.agency).filter(lead_status="nouveau").count(),
     }
@@ -347,6 +350,19 @@ def property_state(request, pk):
         listing.moderation = "retiree"
         listing.save(update_fields=["publish", "moderation", "update_at"])
         messages.success(request, f"{listing.reference} retiré de la marketplace.")
+    elif action == "supprimer":
+        if listing.leases.filter(end_date__isnull=True).exists():
+            messages.error(
+                request,
+                f"{listing.reference} a un bail en cours : clôturez-le avant de supprimer le bien.",
+            )
+        else:
+            listing.trash()
+            messages.success(
+                request,
+                f"{listing.reference} est à la corbeille, hors de la marketplace. "
+                f"Vous pouvez le restaurer pendant {TRASH_DAYS} jours.",
+            )
     elif action in ("disponible", "offre", "loue", "vendu"):
         concluded = action in ("loue", "vendu") and listing.disponibilite not in ("loue", "vendu")
         listing.disponibilite = action
@@ -357,6 +373,32 @@ def property_state(request, pk):
             request, f"{listing.reference} : {listing.get_disponibilite_display().lower()}."
         )
     return redirect("agence-biens")
+
+
+@agency_required
+def trash(request):
+    items = (
+        Proprietes.with_trash.filter(agency=request.agency, deleted_at__isnull=False)
+        .select_related("localite")
+        .prefetch_related("pictures")
+        .order_by("-deleted_at")
+    )
+    return _render(request, "gestion/trash.html", "biens", {"items": items, "days": TRASH_DAYS})
+
+
+@agency_required
+@require_POST
+def property_restore(request, pk):
+    item = get_object_or_404(
+        Proprietes.with_trash.filter(deleted_at__isnull=False), pk=pk, agency=request.agency
+    )
+    item.restore()
+    messages.success(
+        request,
+        f"{item.reference} est restauré"
+        + (" et de nouveau en ligne." if item.publish else " (hors ligne, comme avant)."),
+    )
+    return redirect("agence-corbeille")
 
 
 @agency_required

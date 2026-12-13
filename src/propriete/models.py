@@ -1,3 +1,4 @@
+import math
 from datetime import timedelta
 
 from django.conf import settings
@@ -97,6 +98,9 @@ def private_storage():
     return FileSystemStorage(location=settings.PRIVATE_MEDIA_ROOT)
 
 
+TRASH_DAYS = 30
+
+
 class ProprietesQuerySet(models.QuerySet):
     def public(self):
         """Annonces visibles sur la marketplace (agences suspendues exclues)."""
@@ -105,6 +109,11 @@ class ProprietesQuerySet(models.QuerySet):
             .exclude(agency__publish=False)
             .exclude(disponibilite__in=["loue", "vendu"])
         )
+
+
+class ProprietesManager(models.Manager.from_queryset(ProprietesQuerySet)):
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at__isnull=True)
 
 
 class Proprietaire(Convention):
@@ -223,8 +232,13 @@ class Proprietes(Convention):
     mandat_debut = models.DateField("début du mandat", blank=True, null=True)
     mandat_fin = models.DateField("fin du mandat", blank=True, null=True)
     vues = models.PositiveIntegerField(default=0, editable=False)
+    deleted_at = models.DateTimeField("mis à la corbeille le", blank=True, null=True, editable=False)
+    deleted_was_online = models.BooleanField(default=False, editable=False)
 
-    objects = ProprietesQuerySet.as_manager()
+    # `objects` ignore la corbeille : le site, l'espace agence et le back-office
+    # ne voient jamais un bien supprimé. `with_trash` donne accès à tout.
+    objects = ProprietesManager()
+    with_trash = ProprietesQuerySet.as_manager()
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
@@ -234,6 +248,31 @@ class Proprietes(Convention):
 
     def get_absolute_url(self):
         return reverse("home-detail-index", args=[self.pk])
+
+    def trash(self):
+        """Corbeille : le bien quitte la marketplace, supprimé pour de bon après 30 jours."""
+        self.deleted_was_online = self.publish
+        self.deleted_at = timezone.now()
+        self.publish = False
+        self.save(update_fields=["deleted_at", "deleted_was_online", "publish", "update_at"])
+
+    def restore(self):
+        """Sort le bien de la corbeille, remis en ligne s'il l'était avant."""
+        self.publish = self.deleted_was_online
+        self.deleted_at = None
+        self.deleted_was_online = False
+        self.save(update_fields=["deleted_at", "deleted_was_online", "publish", "update_at"])
+
+    @property
+    def trash_expires_at(self):
+        return self.deleted_at + timedelta(days=TRASH_DAYS) if self.deleted_at else None
+
+    @property
+    def trash_days_left(self):
+        if not self.deleted_at:
+            return None
+        left = self.trash_expires_at - timezone.now()
+        return max(0, math.ceil(left.total_seconds() / 86400))
 
     @property
     def is_rental(self):

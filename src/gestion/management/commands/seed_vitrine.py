@@ -83,7 +83,7 @@ class Command(BaseCommand):
     # ------------------------------------------------------------------
 
     def remove(self):
-        items = Proprietes.objects.filter(controls__vitrine=True)
+        items = Proprietes.with_trash.filter(controls__vitrine=True)
         count = items.count()
         photos = list(Photo.objects.filter(proprietes__in=items).distinct())
         items.delete()
@@ -94,7 +94,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(f"{count} annonce(s) d’exemple supprimée(s)."))
 
     def create(self):
-        if Proprietes.objects.filter(controls__vitrine=True).exists():
+        if Proprietes.with_trash.filter(controls__vitrine=True).exists():
             self.stdout.write("Les annonces d’exemple existent déjà : rien à faire.")
             return
 

@@ -12,7 +12,8 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
-from propriete.models import Localite, Proprietes, TypePropriete
+from propriete.corbeille import purge_expired
+from propriete.models import TRASH_DAYS, Localite, Proprietes, TypePropriete
 from reserves.models import Alert, Reservation
 
 from . import services
@@ -342,6 +343,103 @@ class ListingFormTests(BaseCase):
         self.assertIsNone(self.listing.verified_at)
         self.assertFalse(self.listing.publish)
         self.assertEqual(self.listing.moderation, "validation")
+
+
+class TrashTests(BaseCase):
+    def delete(self, listing, user=None):
+        self.client.force_login(user or self.user)
+        return self.client.post(
+            reverse("agence-bien-etat", args=[listing.pk]), {"action": "supprimer"}, follow=True
+        )
+
+    def test_delete_moves_listing_to_trash_and_off_marketplace(self):
+        url = self.listing.get_absolute_url()
+        self.assertContains(self.client.get(reverse("catalogue")), "Villa A")
+        response = self.delete(self.listing)
+        self.assertContains(response, "corbeille")
+        self.listing = Proprietes.with_trash.get(pk=self.listing.pk)
+        self.assertIsNotNone(self.listing.deleted_at)
+        self.assertFalse(self.listing.publish)
+        self.assertFalse(Proprietes.objects.filter(pk=self.listing.pk).exists())
+        self.client.logout()
+        self.assertNotContains(self.client.get(reverse("catalogue")), "Villa A")
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertNotContains(self.client.get(reverse("agence-biens")), "Villa A")
+        self.assertContains(self.client.get(reverse("agence-corbeille")), "Villa A")
+
+    def test_restore_puts_it_back_online(self):
+        self.delete(self.listing)
+        response = self.client.post(reverse("agence-bien-restaurer", args=[self.listing.pk]), follow=True)
+        self.assertContains(response, "restauré")
+        item = Proprietes.objects.get(pk=self.listing.pk)
+        self.assertTrue(item.publish)
+        self.assertIsNone(item.deleted_at)
+        self.client.logout()
+        self.assertContains(self.client.get(reverse("catalogue")), "Villa A")
+
+    def test_restoring_an_offline_listing_keeps_it_offline(self):
+        self.delete(self.draft)
+        self.client.post(reverse("agence-bien-restaurer", args=[self.draft.pk]))
+        self.assertFalse(Proprietes.objects.get(pk=self.draft.pk).publish)
+
+    def test_other_agency_cannot_delete_or_restore(self):
+        self.assertEqual(self.delete(self.listing, user=self.other_user).status_code, 404)
+        self.assertTrue(Proprietes.objects.filter(pk=self.listing.pk).exists())
+        self.delete(self.listing)
+        self.client.force_login(self.other_user)
+        response = self.client.post(reverse("agence-bien-restaurer", args=[self.listing.pk]))
+        self.assertEqual(response.status_code, 404)
+        self.assertNotContains(self.client.get(reverse("agence-corbeille")), "Villa A")
+
+    def test_listing_with_running_lease_cannot_be_deleted(self):
+        Lease.objects.create(
+            bien=self.listing, tenant_name="Awa", monthly_rent=100000, start_date=date.today()
+        )
+        response = self.delete(self.listing)
+        self.assertContains(response, "bail en cours")
+        self.assertTrue(Proprietes.objects.filter(pk=self.listing.pk).exists())
+
+    def test_purge_after_thirty_days(self):
+        self.delete(self.listing)
+        self.delete(self.draft)
+        Proprietes.with_trash.filter(pk=self.listing.pk).update(
+            deleted_at=timezone.now() - timedelta(days=TRASH_DAYS + 1)
+        )
+        Proprietes.with_trash.filter(pk=self.draft.pk).update(
+            deleted_at=timezone.now() - timedelta(days=TRASH_DAYS - 1)
+        )
+        removed, kept = purge_expired()
+        self.assertEqual((removed, kept), (1, []))
+        self.assertFalse(Proprietes.with_trash.filter(pk=self.listing.pk).exists())
+        self.assertTrue(Proprietes.with_trash.filter(pk=self.draft.pk).exists())
+
+    def test_purge_removes_visit_requests_and_keeps_listings_with_leases(self):
+        gone = self.make("Vieux bien", agency=self.agency, publish=True)
+        Reservation.objects.create(
+            name_of_reserver="Moussa", phone="70000000", propriete_reserve=gone,
+            visit_date="Demain", visit_slot="Matin",
+        )
+        leased = self.make("Loué", agency=self.agency)
+        Lease.objects.create(
+            bien=leased, tenant_name="Awa", monthly_rent=1, start_date=date.today(),
+            end_date=date.today(),
+        )
+        for item in (gone, leased):
+            item.trash()
+        Proprietes.with_trash.filter(pk__in=[gone.pk, leased.pk]).update(
+            deleted_at=timezone.now() - timedelta(days=TRASH_DAYS + 5)
+        )
+        removed, kept = purge_expired()
+        self.assertEqual(removed, 1)
+        self.assertEqual([k.pk for k in kept], [leased.pk])
+        self.assertEqual(Reservation.objects.count(), 0)
+
+    def test_days_left(self):
+        self.delete(self.listing)
+        item = Proprietes.with_trash.get(pk=self.listing.pk)
+        self.assertEqual(item.trash_days_left, TRASH_DAYS)
 
 
 class CommissionTests(BaseCase):

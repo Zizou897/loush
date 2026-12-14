@@ -121,7 +121,10 @@ else:
     # est exposé directement.
     if config("BEHIND_PROXY", default=True, cast=bool):
         SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    SECURE_HSTS_SECONDS = 3600  # à augmenter (1 an) une fois la mise en ligne validée
+    # HSTS : 1 an, sous-domaines compris (admin.louhsira.com est aussi en HTTPS), éligible à la preload list
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     X_FRAME_OPTIONS = "DENY"

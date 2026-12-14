@@ -118,7 +118,10 @@ PRIVATE_MEDIA_ROOT = shared.PRIVATE_MEDIA_ROOT
 SESSION_COOKIE_NAME = "bo_sessionid"
 CSRF_COOKIE_NAME = "bo_csrftoken"
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SAMESITE = "Strict"
+# Lax et non Strict : un lien d'accès ouvert depuis Gmail ou WhatsApp passe par une
+# redirection qui a besoin de la session ; en Strict, le cookie n'y est pas renvoyé et le
+# lien paraît invalide. Les formulaires restent protégés par le jeton CSRF.
+SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 X_FRAME_OPTIONS = "DENY"
 LOGIN_URL = "bo-connexion"

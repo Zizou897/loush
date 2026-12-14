@@ -500,3 +500,11 @@ class OwnerTests(Base):
             "full_name": "X", "email": "x@test.local", "phone": "12", "role": "moderateur"})
         self.assertEqual(response.status_code, 200)
         self.assertFalse(User.objects.filter(username="x@test.local").exists())
+
+
+class CookieTests(TestCase):
+    def test_session_cookie_survives_links_opened_from_mail_apps(self):
+        # En Strict, un lien d'accès ouvert depuis Gmail ou WhatsApp paraît invalide
+        from django.conf import settings
+
+        self.assertEqual(settings.SESSION_COOKIE_SAMESITE, "Lax")

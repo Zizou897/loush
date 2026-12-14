@@ -5,7 +5,7 @@ Deux applications Django, **une seule base de données** :
 | Application | Dossier | Domaine (exemple) | Port interne |
 |---|---|---|---|
 | Site public + espace agence | `src/` | `louhsira.com` | 8000 |
-| Administration LouhSira | `back-office/` | `admin.louhsira.com` | 8003 |
+| Administration LouhSira | `back-office/` | `backoffice.louhsira.com` | 8003 |
 
 Guide pour un serveur Ubuntu (VPS) avec Nginx, gunicorn et MySQL. Remplacez
 `louhsira.com` par votre domaine.
@@ -61,7 +61,7 @@ Points importants :
 - `DEBUG=False`, `PRODUCTION=True`.
 - `ALLOWED_HOSTS` et `CSRF_TRUSTED_ORIGINS` : **les deux domaines**, avec `https://`
   pour les origines. Sans cela, les formulaires sont refusés (erreur CSRF).
-- `BACKOFFICE_ALLOWED_HOSTS=admin.louhsira.com`, `SITE_URL=https://louhsira.com`.
+- `BACKOFFICE_ALLOWED_HOSTS=backoffice.louhsira.com`, `SITE_URL=https://louhsira.com`.
 - `MEDIA_DIR=/srv/louhsira/media`, `PRIVATE_MEDIA_DIR=/srv/louhsira/private_media`.
 - Le même fichier sert au site et au back-office.
 
@@ -77,7 +77,7 @@ python manage.py check --deploy
 cd ../back-office
 python manage.py migrate
 python manage.py collectstatic --noinput
-python manage.py create_admin --email prenom.nom@louhsira.com --name "Prénom Nom" --url https://admin.louhsira.com
+python manage.py create_admin --email prenom.nom@louhsira.com --name "Prénom Nom" --url https://backoffice.louhsira.com
 ```
 
 `create_admin` affiche un **lien à usage unique (3 jours)** : ouvrez-le pour choisir le
@@ -136,7 +136,7 @@ server {
 }
 
 server {
-    server_name admin.louhsira.com;
+    server_name backoffice.louhsira.com;
     client_max_body_size 25m;
 
     location /static/ { alias /srv/louhsira/code/back-office/static_cdn/; expires 30d; }
@@ -155,10 +155,10 @@ server {
 ```bash
 sudo ln -s /etc/nginx/sites-available/louhsira /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d louhsira.com -d www.louhsira.com -d admin.louhsira.com
+sudo certbot --nginx -d louhsira.com -d www.louhsira.com -d backoffice.louhsira.com
 ```
 
-Conseil : limitez l'accès à `admin.louhsira.com` (liste d'IP, ou VPN) en plus de la
+Conseil : limitez l'accès à `backoffice.louhsira.com` (liste d'IP, ou VPN) en plus de la
 double authentification.
 
 ## 8. Vérifications après la mise en ligne
@@ -166,7 +166,7 @@ double authentification.
 1. `https://louhsira.com` : l'accueil s'affiche, la fiche d'un bien aussi, avec sa carte
    (plan et satellite). Pas de boucle de redirection.
 2. `https://louhsira.com/espace-agence/connexion/` : la connexion agence s'affiche.
-3. `https://admin.louhsira.com/` : connexion, code 2FA, tableau de bord.
+3. `https://backoffice.louhsira.com/` : connexion, code 2FA, tableau de bord.
 4. Envoyez un formulaire (contact) : pas d'erreur CSRF, l'e-mail part.
 5. `https://louhsira.com/media/...` répond pour une photo publique ; aucun document de
    `private_media` n'est accessible par URL.

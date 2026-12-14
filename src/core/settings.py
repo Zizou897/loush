@@ -32,7 +32,7 @@ DEBUG = config("DEBUG", default=True, cast=bool)
 # En production, listez les domaines du site (ALLOWED_HOSTS=louhsira.com,www.louhsira.com).
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="*", cast=Csv())
 # Origines HTTPS autorisées pour les formulaires (CSRF), avec le schéma :
-# CSRF_TRUSTED_ORIGINS=https://louhsira.com,https://www.louhsira.com,https://admin.louhsira.com
+# CSRF_TRUSTED_ORIGINS=https://louhsira.com,https://www.louhsira.com,https://backoffice.louhsira.com
 CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
 
 
@@ -121,7 +121,7 @@ else:
     # est exposé directement.
     if config("BEHIND_PROXY", default=True, cast=bool):
         SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    # HSTS : 1 an, sous-domaines compris (admin.louhsira.com est aussi en HTTPS), éligible à la preload list
+    # HSTS : 1 an, sous-domaines compris (backoffice.louhsira.com est aussi en HTTPS), éligible à la preload list
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True

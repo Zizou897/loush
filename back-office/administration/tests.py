@@ -330,7 +330,8 @@ class FinanceAndSystemTests(Base):
     def test_invited_staff_gets_no_django_admin_rights(self):
         self.as_staff("super_admin")
         self.client.post(reverse("bo-equipe"), {
-            "full_name": "Nouveau Membre", "email": "n@test.local", "role": "moderateur"})
+            "full_name": "Nouveau Membre", "email": "n@test.local", "phone": "70 12 34 56",
+            "role": "moderateur"})
         user = User.objects.get(username="n@test.local")
         self.assertFalse(user.is_staff or user.is_superuser or user.has_usable_password())
 
@@ -388,9 +389,9 @@ class FirewallTests(Base):
         # Une autre IP n'est pas touchée
         self.assertEqual(self.client.get(reverse("bo-connexion"), REMOTE_ADDR="198.51.100.2").status_code, 200)
 
-    def test_existing_staff_outside_the_list_is_banned_too(self):
-        self.login("moderateur@test.local")
-        self.assertEqual(self.client.get(reverse("bo-connexion"), REMOTE_ADDR="203.0.113.7").status_code, 403)
+    def test_member_added_by_the_owner_may_sign_in(self):
+        response = self.login("moderateur@test.local")
+        self.assertRedirects(response, reverse("bo-verification"), fetch_redirect_response=False)
 
     def test_allowed_account_reaches_the_code_step(self):
         response = self.login("super_admin@test.local")
@@ -402,12 +403,11 @@ class FirewallTests(Base):
         self.login("super_admin@test.local", "mauvais")
         self.assertEqual(self.client.get(reverse("bo-connexion"), REMOTE_ADDR="203.0.113.7").status_code, 403)
 
-    def test_session_outside_the_list_loses_access(self):
-        self.as_staff("moderateur")
-        response = self.client.get(reverse("bo-tableau"))
-        self.assertEqual(response.status_code, 302)
-        self.as_staff("super_admin")
+    def test_removed_account_loses_its_session(self):
+        user = self.as_staff("moderateur")
         self.assertEqual(self.client.get(reverse("bo-tableau")).status_code, 200)
+        StaffProfile.objects.filter(user=user).delete()
+        self.assertEqual(self.client.get(reverse("bo-tableau")).status_code, 302)
 
     def test_unban_command(self):
         from io import StringIO
@@ -417,3 +417,68 @@ class FirewallTests(Base):
         self.login("intrus@exemple.com")
         call_command("bannissements", lever="203.0.113.7", stdout=StringIO())
         self.assertEqual(self.client.get(reverse("bo-connexion"), REMOTE_ADDR="203.0.113.7").status_code, 200)
+
+
+
+@override_settings(
+    BACKOFFICE_OWNER_EMAIL="super_admin@test.local",
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+)
+class OwnerTests(Base):
+    """Seul l'administrateur principal crée les membres ; ils reçoivent leur lien par e-mail."""
+
+    def setUp(self):
+        self.second = User.objects.create_user("second@test.local", password=PASSWORD)
+        StaffProfile.objects.create(user=self.second, role="super_admin")
+
+    def invite(self, email="nouveau@test.local", role="super_admin"):
+        return self.client.post(reverse("bo-equipe"), {
+            "full_name": "Awa Ouédraogo", "email": email, "phone": "70 12 34 56", "role": role})
+
+    def test_owner_creates_an_admin_who_gets_the_link_by_email(self):
+        from django.core import mail
+
+        self.as_staff("super_admin")
+        response = self.invite()
+        self.assertRedirects(response, reverse("bo-lien"), fetch_redirect_response=False)
+        profile = StaffProfile.objects.get(user__username="nouveau@test.local")
+        self.assertEqual((profile.role, profile.phone), ("super_admin", "70 12 34 56"))
+        self.assertEqual(len(mail.outbox), 1)
+        sent = mail.outbox[0]
+        self.assertEqual(sent.to, ["nouveau@test.local"])
+        self.assertIn("/activer/", sent.body)
+        self.assertIn("Choisir mon mot de passe", sent.alternatives[0][0])
+
+        page = self.client.get(reverse("bo-lien"))
+        self.assertContains(page, "E-mail envoyé à")
+        self.assertContains(page, "https://wa.me/22670123456?text=")
+        self.assertContains(page, "administration%20LouhSira")
+
+    def test_failed_email_still_offers_whatsapp(self):
+        self.as_staff("super_admin")
+        with mock.patch("django.core.mail.EmailMultiAlternatives.send", side_effect=OSError("smtp")):
+            self.invite()
+        self.assertTrue(StaffProfile.objects.filter(user__username="nouveau@test.local").exists())
+        page = self.client.get(reverse("bo-lien"))
+        self.assertContains(page, "pas pu partir")
+        self.assertContains(page, "https://wa.me/22670123456")
+
+    def test_other_super_admin_cannot_manage_the_team(self):
+        self.client.force_login(self.second)
+        session = self.client.session
+        session["bo_2fa"] = self.second.pk
+        session.save()
+        page = self.client.get(reverse("bo-equipe"))
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, "Créer et envoyer l’accès")
+        self.invite()
+        self.assertFalse(User.objects.filter(username="nouveau@test.local").exists())
+        owner = StaffProfile.objects.get(user=self.staff["super_admin"])
+        self.assertEqual(self.client.get(reverse("bo-membre", args=[owner.pk])).status_code, 403)
+
+    def test_phone_is_required(self):
+        self.as_staff("super_admin")
+        response = self.client.post(reverse("bo-equipe"), {
+            "full_name": "X", "email": "x@test.local", "phone": "12", "role": "moderateur"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username="x@test.local").exists())

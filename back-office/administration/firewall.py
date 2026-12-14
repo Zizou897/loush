@@ -16,7 +16,7 @@ from django.conf import settings
 from django.db.models import F
 from django.utils import timezone
 
-from .models import IpBlock
+from .models import IpBlock, StaffProfile
 
 logger = logging.getLogger("administration.firewall")
 
@@ -31,8 +31,12 @@ def client_ip(request):
 
 
 def email_allowed(email):
+    """Mode strict : comptes de BACKOFFICE_ONLY_EMAILS et membres créés par le propriétaire."""
     allowed = settings.BACKOFFICE_ONLY_EMAILS
-    return not allowed or (email or "").strip().lower() in allowed
+    email = (email or "").strip().lower()
+    if not allowed or email in allowed:
+        return True
+    return bool(email) and StaffProfile.objects.filter(user__username__iexact=email).exists()
 
 
 def is_banned(ip):

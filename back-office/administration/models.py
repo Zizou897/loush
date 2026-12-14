@@ -18,6 +18,7 @@ class StaffProfile(models.Model):
         db_constraint=False,
     )
     role = models.CharField("rôle", max_length=12, choices=ROLES, default="moderateur")
+    phone = models.CharField("WhatsApp", max_length=30, blank=True)
     totp_secret = models.CharField(max_length=64, blank=True)
     totp_confirmed = models.BooleanField(default=False)
     totp_last_step = models.BigIntegerField(default=0)

@@ -6,11 +6,16 @@
 {% block content %}
 <div class="title-row"><div><h1>Lien d’accès pour {{ link.name }}</h1><p>Transmettez-le à la personne concernée uniquement. Il sert une fois, expire dans 3 jours et ne sera plus affiché ici.</p></div></div>
 <section class="box box-pad" style="max-width:720px">
+  {% if link.mail_sent is True %}
+    <p class="alert-box alert-box-ok">{% icon "circle_check" 18 %}<span>E-mail envoyé à <strong>{{ link.email }}</strong> avec ce lien.</span></p>
+  {% elif link.mail_sent is False %}
+    <p class="alert-box">{% icon "circle_alert" 18 %}<span>L’e-mail n’a pas pu partir. Envoyez le lien sur WhatsApp ou copiez-le.</span></p>
+  {% endif %}
   <div><span class="field-label">Identifiant</span><p class="strong">{{ link.identifier }}</p></div>
   <div class="link-box" id="activation">{{ link.url }}</div>
   <div class="row-wrap">
     <button class="btn btn-navy" type="button" data-copy="activation">{% icon "copy" %}<span>Copier le lien</span></button>
-    {% if whatsapp %}<a class="btn btn-wa" href="{{ whatsapp }}" target="_blank" rel="noopener">{% icon "message_circle" %}Envoyer sur WhatsApp</a>{% endif %}
+    {% if whatsapp %}<a class="btn btn-wa" href="{{ whatsapp }}" target="_blank" rel="noopener">{% icon "message_circle" %}Envoyer sur WhatsApp{% if link.phone %} au +{{ link.phone }}{% endif %}</a>{% endif %}
     {% if mail %}<a class="btn btn-line" href="{{ mail }}">{% icon "mail" %}Envoyer par e-mail</a>{% endif %}
   </div>
 </section>

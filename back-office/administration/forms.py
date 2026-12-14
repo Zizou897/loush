@@ -94,8 +94,20 @@ class MemberInviteForm(StyledFormMixin, forms.Form):
 
 class StaffInviteForm(StyledFormMixin, forms.Form):
     full_name = forms.CharField(label="Nom complet", max_length=150)
-    email = forms.EmailField(label="Adresse e-mail professionnelle")
+    email = forms.EmailField(label="Adresse e-mail")
+    phone = forms.CharField(
+        label="Numéro WhatsApp", max_length=30,
+        help_text="Pour lui envoyer le lien d’accès sur WhatsApp.",
+        widget=forms.TextInput(attrs={"inputmode": "tel", "autocomplete": "tel", "placeholder": "+226 70 12 34 56"}),
+    )
     role = forms.ChoiceField(label="Rôle", choices=ROLES, initial="moderateur")
+
+    def clean_phone(self):
+        phone = self.cleaned_data["phone"].strip()
+        digits = "".join(c for c in phone if c.isdigit())
+        if not 8 <= len(digits) <= 15:
+            raise forms.ValidationError("Saisissez un numéro WhatsApp valide (8 chiffres au Burkina).")
+        return phone
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()

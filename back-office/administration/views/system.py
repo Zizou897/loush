@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
@@ -16,6 +17,8 @@ from .. import security
 from ..forms import ContactDetailsForm, LocalityForm, StaffInviteForm, StaffRoleForm
 from ..models import AuditEntry, StaffProfile
 from ..permissions import PERMISSIONS, ROLES
+from ..mailing import send_staff_access
+from ..mailing import send_staff_access
 from ..services import SESSION_2FA, csv_response, log, page, paginate, staff_required
 from .agencies import remember_link
 
@@ -25,12 +28,21 @@ def activation_path(user):
     return onboarding.activation_path(user).replace("/espace-agence", "")
 
 
+def _send_access(request, profile):
+    """Envoie le lien par e-mail et prépare la page qui propose WhatsApp."""
+    base = f"{request.scheme}://{request.get_host()}"
+    path = activation_path(profile.user)
+    sent = send_staff_access(profile.user, base + path, profile.get_role_display(), request.staff.display_name)
+    remember_link(request, profile.user, base, path, profile.phone, staff=True, mail_sent=sent)
+    return sent
+
+
 @staff_required()
 def team(request):
     form = StaffInviteForm()
     if request.method == "POST":
         if not request.perms["team"]:
-            messages.error(request, "Seul un super admin gère l’équipe.")
+            messages.error(request, "Seul l’administrateur principal gère l’équipe.")
             return redirect("bo-equipe")
         form = StaffInviteForm(request.POST)
         if form.is_valid():
@@ -40,10 +52,10 @@ def team(request):
                 user = User(username=data["email"], email=data["email"], first_name=first, last_name=last)
                 user.set_unusable_password()
                 user.save()
-                StaffProfile.objects.create(user=user, role=data["role"])
+                profile = StaffProfile.objects.create(user=user, role=data["role"], phone=data["phone"])
             log(request, f"a invité {data['email']} ({dict(ROLES)[data['role']]})",
                 url=reverse("bo-equipe"), icon="user_round")
-            remember_link(request, user, f"{request.scheme}://{request.get_host()}", activation_path(user))
+            _send_access(request, profile)
             return redirect("bo-lien")
     members = StaffProfile.objects.select_related("user").order_by("created_at", "pk")
     return page(
@@ -52,6 +64,7 @@ def team(request):
         "equipe",
         {
             "members": members,
+            "owner": settings.BACKOFFICE_OWNER_EMAIL,
             "form": form,
             "roles": ROLES,
             "matrix": [(label, [role in allowed for role, _ in ROLES]) for _, label, allowed in PERMISSIONS],

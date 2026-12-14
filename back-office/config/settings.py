@@ -21,19 +21,28 @@ PRODUCTION = shared.PRODUCTION
 DATABASES = shared.DATABASES
 CSRF_TRUSTED_ORIGINS = shared.CSRF_TRUSTED_ORIGINS
 AUTH_PASSWORD_VALIDATORS = shared.AUTH_PASSWORD_VALIDATORS
+
+# Envoi des e-mails : mêmes réglages que le site (../src/.env)
+for _name in (
+    "EMAIL_BACKEND", "EMAIL_FILE_PATH", "EMAIL_HOST", "EMAIL_PORT", "EMAIL_HOST_USER",
+    "EMAIL_HOST_PASSWORD", "EMAIL_USE_TLS", "EMAIL_USE_SSL", "EMAIL_TIMEOUT", "DEFAULT_FROM_EMAIL",
+):
+    globals()[_name] = getattr(shared, _name)
 ALLOWED_HOSTS = [
     host.strip()
     for host in config("BACKOFFICE_ALLOWED_HOSTS", default="127.0.0.1,localhost").split(",")
     if host.strip()
 ]
 
-# Liste blanche : seules ces adresses peuvent se connecter (vide = tous les membres de l'équipe).
-# Une tentative de connexion avec une autre adresse bannit l'adresse IP.
+# Mode strict (liste non vide) : seuls ces comptes et les membres ajoutés par le propriétaire
+# peuvent se connecter ; une tentative avec une autre adresse bannit l'adresse IP.
 BACKOFFICE_ONLY_EMAILS = [
     email.strip().lower()
     for email in config("BACKOFFICE_ONLY_EMAILS", default="").split(",")
     if email.strip()
 ]
+# Propriétaire : le seul compte qui crée, modifie et désactive les membres de l'équipe
+BACKOFFICE_OWNER_EMAIL = config("BACKOFFICE_OWNER_EMAIL", default="").strip().lower()
 BAN_UNKNOWN_ACCOUNT_DAYS = 30  # tentative avec un compte non autorisé
 BAN_MAX_FAILURES = 5  # échecs (mot de passe ou code) depuis une même IP...
 BAN_FAILURES_WINDOW_MINUTES = 60  # ...dans cette fenêtre

@@ -33,6 +33,15 @@ def current_profile(request):
     return StaffProfile.objects.select_related("user").filter(user=user).first()
 
 
+def is_owner(profile):
+    """Le propriétaire (BACKOFFICE_OWNER_EMAIL) est le seul à gérer l'équipe.
+    Sans propriétaire déclaré, ce droit revient aux super admins."""
+    owner = settings.BACKOFFICE_OWNER_EMAIL
+    if owner:
+        return profile.user.get_username().lower() == owner
+    return profile.role == "super_admin"
+
+
 def staff_required(permission=None):
     def decorator(view):
         @wraps(view)
@@ -42,6 +51,7 @@ def staff_required(permission=None):
                 return redirect_to_login(request.get_full_path(), reverse("bo-connexion"))
             request.staff = profile
             request.perms = permissions_for(profile.role)
+            request.perms["team"] = is_owner(profile)
             if permission and not request.perms[permission]:
                 return page(request, "backoffice/forbidden.html", "", status=403)
             return view(request, *args, **kwargs)

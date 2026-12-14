@@ -20,7 +20,7 @@ from ..services import OPEN_STAGES, csv_response, log, page, paginate, staff_req
 LINK_KEY = "bo_activation_link"
 
 
-def remember_link(request, user, base_url, path, phone="", email=""):
+def remember_link(request, user, base_url, path, phone="", email="", staff=False, mail_sent=None):
     """Garde le lien d'activation pour l'afficher une seule fois (jamais dans une URL)."""
     request.session[LINK_KEY] = {
         "url": f"{base_url}{path}",
@@ -28,6 +28,8 @@ def remember_link(request, user, base_url, path, phone="", email=""):
         "name": user.get_full_name() or user.get_username(),
         "phone": whatsapp_digits(phone),
         "email": email or user.email,
+        "staff": staff,
+        "mail_sent": mail_sent,
     }
 
 
@@ -37,14 +39,23 @@ def activation_link(request):
     if not data:
         messages.error(request, "Ce lien n’est affiché qu’une fois. Générez-en un nouveau.")
         return redirect("bo-agences")
-    text = (
-        f"Bonjour {data['name']}, votre accès LouhSira est prêt. Identifiant : {data['identifier']}. "
-        f"Choisissez votre mot de passe ici (lien valable 3 jours) : {data['url']}"
-    )
+    if data.get("staff"):
+        text = (
+            f"Bonjour {data['name']}, voici votre accès à l’administration LouhSira. "
+            f"Identifiant : {data['identifier']}. Choisissez votre mot de passe ici "
+            f"(lien personnel, valable 3 jours, utilisable une seule fois) : {data['url']} "
+            f"À la première connexion, une application d’authentification vous sera demandée "
+            f"(Google Authenticator par exemple)."
+        )
+    else:
+        text = (
+            f"Bonjour {data['name']}, votre accès LouhSira est prêt. Identifiant : {data['identifier']}. "
+            f"Choisissez votre mot de passe ici (lien valable 3 jours) : {data['url']}"
+        )
     return page(
         request,
         "backoffice/link.html",
-        "agences",
+        "equipe" if data.get("staff") else "agences",
         {
             "link": data,
             "whatsapp": f"https://wa.me/{data['phone']}?text={quote(text)}" if data["phone"] else "",

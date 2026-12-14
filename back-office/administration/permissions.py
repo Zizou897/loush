@@ -15,7 +15,7 @@ PERMISSIONS = (
     ("demands", "Traiter les demandes des visiteurs", {"super_admin", "moderateur", "conseiller"}),
     ("finance", "Consulter et facturer les commissions", {"super_admin", "finance"}),
     ("rates", "Modifier le barème", {"super_admin"}),
-    ("team", "Gérer l’équipe et les rôles", {"super_admin"}),
+    ("team", "Gérer l’équipe et les rôles (administrateur principal)", {"super_admin"}),
     ("settings", "Modifier les paramètres du site", {"super_admin"}),
     ("audit", "Consulter le journal d’audit", {"super_admin", "moderateur", "finance"}),
 )

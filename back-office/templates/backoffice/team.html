@@ -14,8 +14,8 @@
       <tbody>
         {% for person in members %}
           <tr>
-            <td><div class="cell-main"><span class="avatar">{{ person.initials }}</span><div><strong>{{ person.display_name }}</strong><small>{{ person.user.username }}</small></div></div></td>
-            <td><span class="pill pill-tint">{{ person.get_role_display }}</span>{% if not person.user.is_active %} <span class="pill pill-red">Désactivé</span>{% endif %}</td>
+            <td><div class="cell-main"><span class="avatar">{{ person.initials }}</span><div><strong>{{ person.display_name }}</strong><small>{{ person.user.username }}{% if person.phone %} · {{ person.phone }}{% endif %}</small></div></div></td>
+            <td>{% if owner and person.user.username|lower == owner %}<span class="pill pill-navy">Administrateur principal</span>{% else %}<span class="pill pill-tint">{{ person.get_role_display }}</span>{% endif %}{% if not person.user.is_active %} <span class="pill pill-red">Désactivé</span>{% endif %}</td>
             <td>{{ person.user.last_login|date:"j M, H:i"|default:"Jamais" }}</td>
             <td>{% if person.totp_confirmed %}<span class="pill pill-dot pill-green">Activée</span>{% else %}<span class="pill pill-dot pill-amber">À activer</span>{% endif %}</td>
             <td class="right">{% if can.team %}<a class="btn btn-line btn-sm" href="{% url 'bo-membre' person.pk %}">Gérer</a>{% endif %}</td>
@@ -27,11 +27,13 @@
   {% if can.team %}
     <form class="box box-pad narrow-col" method="post">
       {% csrf_token %}
-      <h2>Inviter un membre</h2>
+      <h2>Ajouter un membre</h2>
+      <p class="small muted">Il reçoit aussitôt son lien d’accès par e-mail, et vous pourrez le lui envoyer sur WhatsApp.</p>
       {% include "app/includes/_field.html" with field=form.full_name %}
       {% include "app/includes/_field.html" with field=form.email %}
+      {% include "app/includes/_field.html" with field=form.phone %}
       {% include "app/includes/_field.html" with field=form.role %}
-      <button class="btn btn-cta" type="submit">{% icon "plus" %}Créer l’invitation</button>
+      <button class="btn btn-cta" type="submit">{% icon "send" %}Créer et envoyer l’accès</button>
     </form>
   {% endif %}
 </div>

@@ -1,0 +1,16 @@
+{% autoescape off %}Bonjour {{ name }},
+
+{{ inviter }} vous a donné accès à l’administration LouhSira, avec le rôle {{ role }}.
+
+Votre identifiant : {{ identifier }}
+
+Choisissez votre mot de passe ici (lien personnel, valable 3 jours, utilisable une seule fois) :
+{{ url }}
+
+À la première connexion, scannez le code QR affiché avec une application d’authentification
+(Google Authenticator, Microsoft Authenticator…), puis conservez vos codes de secours.
+
+Si vous n’attendiez pas cet e-mail, ignorez-le : sans ce lien, personne ne peut utiliser ce compte.
+
+L’équipe LouhSira
+{% endautoescape %}

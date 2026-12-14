@@ -27,6 +27,20 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+# Liste blanche : seules ces adresses peuvent se connecter (vide = tous les membres de l'équipe).
+# Une tentative de connexion avec une autre adresse bannit l'adresse IP.
+BACKOFFICE_ONLY_EMAILS = [
+    email.strip().lower()
+    for email in config("BACKOFFICE_ONLY_EMAILS", default="").split(",")
+    if email.strip()
+]
+BAN_UNKNOWN_ACCOUNT_DAYS = 30  # tentative avec un compte non autorisé
+BAN_MAX_FAILURES = 5  # échecs (mot de passe ou code) depuis une même IP...
+BAN_FAILURES_WINDOW_MINUTES = 60  # ...dans cette fenêtre
+BAN_FAILURES_HOURS = 24  # durée du bannissement qui s'ensuit
+# Derrière Nginx, l'IP du visiteur est dans X-Real-IP (gunicorn n'écoute que 127.0.0.1)
+TRUST_X_REAL_IP = shared.PRODUCTION and config("BEHIND_PROXY", default=True, cast=bool)
+
 # Adresse du site public (liens d'activation, aperçus d'annonces)
 SITE_URL = config("SITE_URL", default="http://127.0.0.1:8000").rstrip("/")
 
@@ -50,6 +64,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "administration.middleware.IpBanMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",

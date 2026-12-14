@@ -14,6 +14,7 @@ from gestion.models import Commission
 from partenariat.models import AgencyRealEstate
 from propriete.models import Proprietes
 
+from .firewall import email_allowed
 from .models import AuditEntry, StaffProfile
 from .permissions import permissions_for
 
@@ -25,6 +26,9 @@ def current_profile(request):
     """Profil d'un membre connecté ET passé par la double authentification."""
     user = request.user
     if not user.is_authenticated or request.session.get(SESSION_2FA) != user.pk:
+        return None
+    # Liste blanche : un compte retiré de la liste perd l'accès immédiatement
+    if not email_allowed(user.get_username()):
         return None
     return StaffProfile.objects.select_related("user").filter(user=user).first()
 
@@ -68,7 +72,9 @@ def page(request, template, active, context=None, status=200):
 
 
 def client_ip(request):
-    return request.META.get("REMOTE_ADDR") or None
+    from .firewall import client_ip as real_ip
+
+    return real_ip(request)
 
 
 def log(request, action, reference="", url="", icon="check", actor=None):

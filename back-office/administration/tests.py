@@ -365,3 +365,55 @@ class FinanceAndSystemTests(Base):
         entry.action = "autre"
         with self.assertRaises(ValueError):
             entry.save()
+
+
+@override_settings(BACKOFFICE_ONLY_EMAILS=["super_admin@test.local"])
+class FirewallTests(Base):
+    """Liste blanche des comptes et bannissement des adresses IP."""
+
+    def login(self, email, password=PASSWORD, ip="203.0.113.7"):
+        return self.client.post(
+            reverse("bo-connexion"), {"email": email, "password": password}, REMOTE_ADDR=ip
+        )
+
+    def test_unknown_account_bans_the_ip(self):
+        from .models import IpBlock
+
+        response = self.login("intrus@exemple.com", "nimporte")
+        self.assertRedirects(response, reverse("bo-connexion"), fetch_redirect_response=False)
+        self.assertTrue(IpBlock.objects.get(ip="203.0.113.7").banned_until > timezone.now())
+        # Toutes les pages sont fermées à cette IP, même pour un compte autorisé
+        self.assertEqual(self.client.get(reverse("bo-connexion"), REMOTE_ADDR="203.0.113.7").status_code, 403)
+        self.assertEqual(self.login("super_admin@test.local").status_code, 403)
+        # Une autre IP n'est pas touchée
+        self.assertEqual(self.client.get(reverse("bo-connexion"), REMOTE_ADDR="198.51.100.2").status_code, 200)
+
+    def test_existing_staff_outside_the_list_is_banned_too(self):
+        self.login("moderateur@test.local")
+        self.assertEqual(self.client.get(reverse("bo-connexion"), REMOTE_ADDR="203.0.113.7").status_code, 403)
+
+    def test_allowed_account_reaches_the_code_step(self):
+        response = self.login("super_admin@test.local")
+        self.assertRedirects(response, reverse("bo-verification"), fetch_redirect_response=False)
+
+    def test_repeated_failures_ban_the_ip(self):
+        for _ in range(4):
+            self.assertEqual(self.login("super_admin@test.local", "mauvais").status_code, 200)
+        self.login("super_admin@test.local", "mauvais")
+        self.assertEqual(self.client.get(reverse("bo-connexion"), REMOTE_ADDR="203.0.113.7").status_code, 403)
+
+    def test_session_outside_the_list_loses_access(self):
+        self.as_staff("moderateur")
+        response = self.client.get(reverse("bo-tableau"))
+        self.assertEqual(response.status_code, 302)
+        self.as_staff("super_admin")
+        self.assertEqual(self.client.get(reverse("bo-tableau")).status_code, 200)
+
+    def test_unban_command(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        self.login("intrus@exemple.com")
+        call_command("bannissements", lever="203.0.113.7", stdout=StringIO())
+        self.assertEqual(self.client.get(reverse("bo-connexion"), REMOTE_ADDR="203.0.113.7").status_code, 200)

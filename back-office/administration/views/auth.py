@@ -10,7 +10,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
-from .. import security
+from .. import firewall, security
 from ..models import StaffProfile
 from ..services import SESSION_2FA, current_profile, log
 
@@ -39,12 +39,19 @@ def sign_in(request):
     if request.method == "POST":
         email = request.POST.get("email", "").strip()
         password = request.POST.get("password", "")
+        ip = firewall.client_ip(request)
+        # Seuls les comptes de la liste blanche ont le droit d'essayer : les autres sont bannis
+        if not firewall.email_allowed(email):
+            firewall.ban_unknown_account(ip, email)
+            return redirect("bo-connexion")
         profile = (
             StaffProfile.objects.select_related("user")
             .filter(user__username__iexact=email)
             .first()
         )
         if profile and security.is_locked(profile):
+            if firewall.register_failure(ip, email):
+                return redirect("bo-connexion")
             error = FAILURE
         else:
             user = authenticate(
@@ -64,6 +71,8 @@ def sign_in(request):
                 return redirect("bo-verification")
             if profile:
                 security.register_failure(profile)
+            if firewall.register_failure(ip, email):
+                return redirect("bo-connexion")
             error = FAILURE
     return render(
         request,
@@ -82,7 +91,7 @@ def verify(request):
         return redirect("bo-connexion")
     user = User.objects.filter(pk=pending["user"], is_active=True).first()
     profile = StaffProfile.objects.filter(user=user).first() if user else None
-    if not profile or security.is_locked(profile):
+    if not profile or security.is_locked(profile) or not firewall.email_allowed(user.username):
         request.session.pop(PENDING, None)
         messages.error(request, FAILURE)
         return redirect("bo-connexion")
@@ -112,6 +121,9 @@ def verify(request):
         if ok:
             return _complete(request, user, profile, pending, enrolling, use_backup)
         security.register_failure(profile)
+        if firewall.register_failure(firewall.client_ip(request), user.username):
+            request.session.pop(PENDING, None)
+            return redirect("bo-connexion")
         if security.is_locked(profile):
             request.session.pop(PENDING, None)
             messages.error(request, FAILURE)
@@ -134,6 +146,7 @@ def _complete(request, user, profile, pending, enrolling, used_backup):
     request.session[SESSION_2FA] = user.pk
     request.session.set_expiry(security.SESSION_HOURS * 3600 if pending["remember"] else 0)
     security.reset_failures(profile)
+    firewall.clear_failures(firewall.client_ip(request))
     if used_backup:
         log(request, "s’est connecté avec un code de secours", icon="lock")
     else:
@@ -165,6 +178,8 @@ class ActivateView(PasswordResetConfirmView):
         user = super().get_user(uidb64)
         # Seuls les comptes de l'équipe s'activent ici
         if user and not StaffProfile.objects.filter(user=user).exists():
+            return None
+        if user and not firewall.email_allowed(user.username):
             return None
         return user
 

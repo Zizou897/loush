@@ -71,3 +71,23 @@ class AuditEntry(models.Model):
         if self.pk and not self._state.adding:
             raise ValueError("Le journal d’audit ne se modifie pas.")
         super().save(*args, **kwargs)
+
+
+class IpBlock(models.Model):
+    """Adresse IP surveillée : échecs de connexion récents et bannissement éventuel."""
+
+    ip = models.GenericIPAddressField(unique=True)
+    failures = models.PositiveSmallIntegerField(default=0)
+    window_start = models.DateTimeField(blank=True, null=True)
+    banned_until = models.DateTimeField(blank=True, null=True, db_index=True)
+    reason = models.CharField(max_length=120, blank=True)
+    last_email = models.CharField(max_length=254, blank=True)
+    hits = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Adresse IP surveillée"
+
+    def __str__(self):
+        return self.ip

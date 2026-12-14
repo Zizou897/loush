@@ -19,6 +19,11 @@ PENDING = "bo_pending"
 FAILURE = (
     "Identifiants incorrects, ou compte verrouillé pendant 15 minutes après trois échecs."
 )
+NOT_ACTIVATED = (
+    "Ce compte n’est pas encore activé. Ouvrez le lien d’accès reçu par e-mail ou sur WhatsApp, "
+    "choisissez votre mot de passe, puis revenez vous connecter. Lien expiré ? "
+    "Demandez-en un nouveau à l’administrateur principal."
+)
 
 
 def _safe_next(request, url):
@@ -40,10 +45,12 @@ def sign_in(request):
         email = request.POST.get("email", "").strip()
         password = request.POST.get("password", "")
         ip = firewall.client_ip(request)
-        # Seuls les comptes de la liste blanche ont le droit d'essayer : les autres sont bannis
+        # Hors liste blanche : refusé sans vérifier le mot de passe, et compté comme un échec
         if not firewall.email_allowed(email):
-            firewall.ban_unknown_account(ip, email)
-            return redirect("bo-connexion")
+            if firewall.register_failure(ip, email):
+                return redirect("bo-connexion")
+            return render(request, "backoffice/login.html",
+                          {"error": FAILURE, "email": email, "next": request.GET.get("next", "")})
         profile = (
             StaffProfile.objects.select_related("user")
             .filter(user__username__iexact=email)
@@ -69,6 +76,10 @@ def sign_in(request):
                     "at": timezone.now().timestamp(),
                 }
                 return redirect("bo-verification")
+            if profile and profile.user.is_active and not profile.user.has_usable_password():
+                # Invité qui n'a pas encore choisi son mot de passe : on l'oriente vers son lien
+                return render(request, "backoffice/login.html",
+                              {"error": NOT_ACTIVATED, "email": email, "next": request.GET.get("next", "")})
             if profile:
                 security.register_failure(profile)
             if firewall.register_failure(ip, email):

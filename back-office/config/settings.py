@@ -35,7 +35,7 @@ ALLOWED_HOSTS = [
 ]
 
 # Mode strict (liste non vide) : seuls ces comptes et les membres ajoutés par le propriétaire
-# peuvent se connecter ; une tentative avec une autre adresse bannit l'adresse IP.
+# peuvent se connecter ; une tentative avec une autre adresse compte comme un échec.
 BACKOFFICE_ONLY_EMAILS = [
     email.strip().lower()
     for email in config("BACKOFFICE_ONLY_EMAILS", default="").split(",")
@@ -43,7 +43,6 @@ BACKOFFICE_ONLY_EMAILS = [
 ]
 # Propriétaire : le seul compte qui crée, modifie et désactive les membres de l'équipe
 BACKOFFICE_OWNER_EMAIL = config("BACKOFFICE_OWNER_EMAIL", default="").strip().lower()
-BAN_UNKNOWN_ACCOUNT_DAYS = 30  # tentative avec un compte non autorisé
 BAN_MAX_FAILURES = 5  # échecs (mot de passe ou code) depuis une même IP...
 BAN_FAILURES_WINDOW_MINUTES = 60  # ...dans cette fenêtre
 BAN_FAILURES_HOURS = 24  # durée du bannissement qui s'ensuit

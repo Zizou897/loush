@@ -377,17 +377,33 @@ class FirewallTests(Base):
             reverse("bo-connexion"), {"email": email, "password": password}, REMOTE_ADDR=ip
         )
 
-    def test_unknown_account_bans_the_ip(self):
+    def test_unknown_account_is_refused_then_banned_after_five_tries(self):
         from .models import IpBlock
 
+        # Une faute de frappe ne bannit pas : refus simple, compté comme un échec
         response = self.login("intrus@exemple.com", "nimporte")
-        self.assertRedirects(response, reverse("bo-connexion"), fetch_redirect_response=False)
-        self.assertTrue(IpBlock.objects.get(ip="203.0.113.7").banned_until > timezone.now())
-        # Toutes les pages sont fermées à cette IP, même pour un compte autorisé
+        self.assertContains(response, "Identifiants incorrects")
+        self.assertIsNone(IpBlock.objects.get(ip="203.0.113.7").banned_until)
+        self.assertRedirects(self.login("super_admin@test.local"), reverse("bo-verification"),
+                             fetch_redirect_response=False)
+        # Cinq essais avec des adresses inconnues : l'IP est bannie
+        self.client.logout()
+        for _ in range(5):
+            self.login("intrus@exemple.com", "nimporte")
         self.assertEqual(self.client.get(reverse("bo-connexion"), REMOTE_ADDR="203.0.113.7").status_code, 403)
         self.assertEqual(self.login("super_admin@test.local").status_code, 403)
         # Une autre IP n'est pas touchée
         self.assertEqual(self.client.get(reverse("bo-connexion"), REMOTE_ADDR="198.51.100.2").status_code, 200)
+
+    def test_invited_member_without_password_is_sent_to_its_link(self):
+        from .models import IpBlock
+
+        user = self.staff["moderateur"]
+        user.set_unusable_password()
+        user.save()
+        response = self.login("moderateur@test.local", "nimporte")
+        self.assertContains(response, "pas encore activé")
+        self.assertFalse(IpBlock.objects.filter(ip="203.0.113.7", failures__gt=0).exists())
 
     def test_member_added_by_the_owner_may_sign_in(self):
         response = self.login("moderateur@test.local")
@@ -414,7 +430,9 @@ class FirewallTests(Base):
 
         from django.core.management import call_command
 
-        self.login("intrus@exemple.com")
+        for _ in range(5):
+            self.login("intrus@exemple.com")
+        self.assertEqual(self.client.get(reverse("bo-connexion"), REMOTE_ADDR="203.0.113.7").status_code, 403)
         call_command("bannissements", lever="203.0.113.7", stdout=StringIO())
         self.assertEqual(self.client.get(reverse("bo-connexion"), REMOTE_ADDR="203.0.113.7").status_code, 200)
 

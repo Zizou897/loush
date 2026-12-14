@@ -1,9 +1,9 @@
 """Pare-feu du back-office : liste blanche des comptes et bannissement des adresses IP.
 
-- Une tentative de connexion avec une adresse e-mail hors de BACKOFFICE_ONLY_EMAILS
-  bannit l'IP pendant BAN_UNKNOWN_ACCOUNT_DAYS jours.
-- BAN_MAX_FAILURES échecs (mot de passe ou code à 6 chiffres) depuis une même IP en
-  BAN_FAILURES_WINDOW_MINUTES minutes la bannissent pendant BAN_FAILURES_HOURS heures.
+- Seules les adresses de la liste blanche (et les membres ajoutés par le propriétaire)
+  peuvent se connecter ; toute autre adresse est refusée et compte comme un échec.
+- BAN_MAX_FAILURES échecs (adresse inconnue, mot de passe ou code à 6 chiffres) depuis une
+  même IP en BAN_FAILURES_WINDOW_MINUTES minutes la bannissent pendant BAN_FAILURES_HOURS heures.
 - Une IP bannie reçoit une erreur 403 sur toutes les pages du back-office.
 Lever un bannissement : python manage.py bannissements --lever <ip>
 """
@@ -60,11 +60,6 @@ def ban(ip, reason, duration, email=""):
     block.window_start = None
     block.save()
     logger.warning("IP %s bannie jusqu'au %s : %s (%s)", ip, block.banned_until, reason, email)
-
-
-def ban_unknown_account(ip, email):
-    ban(ip, "connexion avec un compte non autorisé",
-        timedelta(days=settings.BAN_UNKNOWN_ACCOUNT_DAYS), email)
 
 
 def register_failure(ip, email=""):

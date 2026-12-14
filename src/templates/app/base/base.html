@@ -23,13 +23,6 @@
   </main>
   {% block footer %}{% include "app/includes/_footer.html" %}{% endblock %}
   {% include "app/includes/_messages.html" %}
-  <nav class="tabbar" aria-label="Navigation de l’application">
-    <a href="{% url 'welcome' %}" {% if request.resolver_match.url_name == 'welcome' %}aria-current="page"{% endif %}>{% icon "house" 20 %}Accueil</a>
-    <a href="{% url 'catalogue' %}" {% if request.resolver_match.url_name == 'catalogue' %}aria-current="page"{% endif %}>{% icon "search" 20 %}Chercher</a>
-    <a href="{% url 'favoris' %}" data-fav-link="{% url 'favoris' %}" {% if nav == 'favoris' %}aria-current="page"{% endif %}>{% icon "heart" 20 %}Favoris</a>
-    <a href="{% url 'alertes' %}" {% if nav == 'alertes' %}aria-current="page"{% endif %}>{% icon "bell" 20 %}Alertes</a>
-    <a href="{% url 'agence-tableau' %}">{% icon "user_round" 20 %}Compte</a>
-  </nav>
   {% block scripts %}{% endblock %}
   <script src="{% static 'app/assets/js/louhsira.js' %}" defer></script>
 </body>

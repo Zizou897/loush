@@ -73,11 +73,14 @@
 </section>
 
 <section class="guarantees" aria-label="Nos garanties">
+  {# Sur mobile, la liste défile en boucle : la 2e copie, masquée aux lecteurs d'écran, sert à la jointure. #}
   <ul class="wrap">
-    <li><span class="icon-box">{% icon "shield_check" 20 %}</span><span><strong>Biens visités sur place</strong><small>Avant d’obtenir le badge Vérifié</small></span></li>
-    <li><span class="icon-box">{% icon "badge_check" 20 %}</span><span><strong>Agences identifiées</strong><small>RCCM et mandat du propriétaire contrôlés</small></span></li>
-    <li><span class="icon-box">{% icon "hand_coins" 20 %}</span><span><strong>Aucun frais de visite</strong><small>Vous ne payez rien pour visiter un bien</small></span></li>
-    <li><span class="icon-box">{% icon "message_circle" 20 %}</span><span><strong>Contact direct</strong><small>L’agence vous répond sur WhatsApp</small></span></li>
+    {% for copie in "ab" %}
+      <li{% if not forloop.first %} class="g-dup" aria-hidden="true"{% endif %}><span class="icon-box">{% icon "shield_check" 20 %}</span><span><strong>Biens visités sur place</strong><small>Avant d’obtenir le badge Vérifié</small></span></li>
+      <li{% if not forloop.first %} class="g-dup" aria-hidden="true"{% endif %}><span class="icon-box">{% icon "badge_check" 20 %}</span><span><strong>Agences identifiées</strong><small>RCCM et mandat du propriétaire contrôlés</small></span></li>
+      <li{% if not forloop.first %} class="g-dup" aria-hidden="true"{% endif %}><span class="icon-box">{% icon "hand_coins" 20 %}</span><span><strong>Aucun frais de visite</strong><small>Vous ne payez rien pour visiter un bien</small></span></li>
+      <li{% if not forloop.first %} class="g-dup" aria-hidden="true"{% endif %}><span class="icon-box">{% icon "message_circle" 20 %}</span><span><strong>Contact direct</strong><small>L’agence vous répond sur WhatsApp</small></span></li>
+    {% endfor %}
   </ul>
 </section>
 

@@ -15,6 +15,27 @@
     });
   });
 
+  /* Menu mobile du site : panneau déroulant par-dessus la page */
+  var menuButton = $("[data-menu]");
+  var menuNav = menuButton && menuButton.closest(".nav");
+  var menuScrim = $(".nav-scrim");
+  function setMenu(open) {
+    if (!menuNav) return;
+    menuNav.classList.toggle("is-open", open);
+    document.documentElement.classList.toggle("menu-open", open);
+    menuButton.setAttribute("aria-expanded", open ? "true" : "false");
+    menuButton.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+    if (menuScrim) menuScrim.hidden = !open;
+  }
+  if (menuButton) {
+    menuButton.addEventListener("click", function () { setMenu(!menuNav.classList.contains("is-open")); });
+    if (menuScrim) menuScrim.addEventListener("click", function () { setMenu(false); });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && menuNav.classList.contains("is-open")) { setMenu(false); menuButton.focus(); }
+    });
+    window.matchMedia("(min-width: 901px)").addEventListener("change", function (mq) { if (mq.matches) setMenu(false); });
+  }
+
   /* Messages */
   $$(".flash button").forEach(function (button) {
     button.addEventListener("click", function () { button.parentElement.remove(); });

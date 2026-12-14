@@ -17,5 +17,22 @@
     <a class="nav-link" href="{% url 'agence-tableau' %}">Espace agence</a>
     <a class="btn {% if dark %}btn-ghost-dark{% else %}btn-line{% endif %}" href="{% url 'owner-page' %}">{% icon "plus" %}Publier un bien</a>
   </div>
-  <button class="nav-toggle" type="button" data-toggle="#site-nav" aria-expanded="false" aria-label="Menu">{% icon "menu" 24 %}</button>
+  <button class="nav-toggle" type="button" data-menu aria-controls="nav-panel" aria-expanded="false" aria-label="Ouvrir le menu"><span class="nav-toggle-open">{% icon "menu" 24 %}</span><span class="nav-toggle-close">{% icon "x" 24 %}</span></button>
+
+  {# Menu mobile : panneau qui se déroule par-dessus la page, sans la pousser #}
+  <div class="nav-panel" id="nav-panel">
+    <ul class="nav-panel-list">
+      <li><a href="{% url 'catalogue' %}?transaction=louer" {% if nav == 'louer' %}aria-current="page"{% endif %}><span class="nav-panel-ico">{% icon "key_round" 18 %}</span>Louer{% icon "chevron_right" 18 %}</a></li>
+      <li><a href="{% url 'catalogue' %}?transaction=acheter" {% if nav == 'acheter' %}aria-current="page"{% endif %}><span class="nav-panel-ico">{% icon "house" 18 %}</span>Acheter{% icon "chevron_right" 18 %}</a></li>
+      <li><a href="{% url 'catalogue' %}?transaction=terrains" {% if nav == 'terrains' %}aria-current="page"{% endif %}><span class="nav-panel-ico">{% icon "fence" 18 %}</span>Terrains{% icon "chevron_right" 18 %}</a></li>
+      <li><a href="{% url 'agence' %}" {% if nav == 'agences' %}aria-current="page"{% endif %}><span class="nav-panel-ico">{% icon "building" 18 %}</span>Agences{% icon "chevron_right" 18 %}</a></li>
+    </ul>
+    <ul class="nav-panel-list nav-panel-sub">
+      <li><a href="{% url 'favoris' %}" data-fav-link="{% url 'favoris' %}"><span class="nav-panel-ico">{% icon "heart" 18 %}</span>Favoris <span class="badge-count" data-fav-count hidden></span>{% icon "chevron_right" 18 %}</a></li>
+      <li><a href="{% url 'alertes' %}"><span class="nav-panel-ico">{% icon "bell" 18 %}</span>Mes alertes{% icon "chevron_right" 18 %}</a></li>
+      <li><a href="{% url 'agence-tableau' %}"><span class="nav-panel-ico">{% icon "user_round" 18 %}</span>Espace agence{% icon "chevron_right" 18 %}</a></li>
+    </ul>
+    <a class="btn btn-cta btn-lg nav-panel-cta" href="{% url 'owner-page' %}">{% icon "plus" %}Publier un bien</a>
+  </div>
 </nav>
+<div class="nav-scrim" data-menu-close hidden></div>
